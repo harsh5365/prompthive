@@ -2,6 +2,8 @@
 
 ## Repository layout
 
+Whenever you change the database, update [docs/database.svg](docs/database.svg) in the same change.
+
 - `services/web/` contains the Python 3.14+ FastAPI backend. Organize it as a modular monolith with feature-owned APIs, use cases, repositories, and database configuration.
 - `services/frontend/` contains the Next.js App Router UI using strict TypeScript, React, and Node.js 24.
 - `compose.yaml` runs both applications with PostgreSQL, Elasticsearch, Keycloak, Grafana, Celery, Redis and Ollama. Only PostgreSQL backs the prompt API. Next.js signs in through Keycloak with OAuth 2.0 Authorization Code and PKCE. FastAPI validates access tokens and enforces realm roles.

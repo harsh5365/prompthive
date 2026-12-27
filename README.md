@@ -2,6 +2,8 @@
 
 Create, version, share, and run reusable AI prompts with local or hosted models.
 
+[View the PostgreSQL entity–relationship diagram](docs/database.svg) for tables, keys and application-managed links.
+
 Run the local stack with Docker Compose from the repository root. The setup below generates missing passwords and preserves existing ones in `.env`.
 
 ```sh

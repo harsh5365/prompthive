@@ -1,0 +1,367 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1644 1340" width="1644" height="1340" role="img" aria-labelledby="title desc">
+<title id="title">PromptHive PostgreSQL entity relationships</title>
+<desc id="desc">Each prompt has versions. Runs, reports and outbox entries reference a specific version. A run may have a charge against a credit balance.</desc>
+<style>
+text { font: 15px Arial,sans-serif; fill:#182d43 }
+.heading { font-weight:bold; font-size:30px }
+.label { font-size:17px; font-weight:bold }
+.name { fill:white; font-weight:bold; font-size:17px }
+.key { font-size:12px; font-weight:bold; fill:#086863 }
+.type { fill:#53697e; font-size:13px; text-anchor:end }
+.edge { fill:none; stroke:#456078; stroke-width:2 }
+.logical { stroke:#9d5317; stroke-dasharray:6 4 }
+</style>
+<rect width="1644" height="1340" fill="#f3f6fa"/>
+<text x="40" y="48" class="heading">PromptHive   /   PostgreSQL</text>
+<text x="40" y="83" class="">PK   Primary key       FK   Foreign key       1   Exactly one       *   Zero or more       ?   Zero or one</text>
+<text x="40" y="114" class="">Repeated PK labels form one key. Version references use (prompt_id, version). Account identifiers come from Keycloak.</text>
+<path class="edge " d="M1250 44h58"/>
+<text x="1320" y="49" class="">PostgreSQL foreign key</text>
+<path class="edge logical" d="M1250 77h58"/>
+<text x="1320" y="82" class="">Application link</text>
+<g id="prompts.star" transform="translate(40 150)"><rect width="260" height="115" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.star</text>
+<text x="10" y="56" class="key">PK / FK</text>
+<text x="68" y="56" class="">prompt_id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="10" y="79" class="key">PK</text>
+<text x="68" y="79" class="">account_id</text>
+<text x="250" y="79" class="type">text</text>
+<text x="68" y="102" class="">created_at</text>
+<text x="250" y="102" class="type">timestamptz</text>
+</g>
+<g id="prompts.saved" transform="translate(40 288)"><rect width="260" height="115" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.saved</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">account_id</text>
+<text x="250" y="56" class="type">text</text>
+<text x="10" y="79" class="key">PK</text>
+<text x="68" y="79" class="">collection</text>
+<text x="250" y="79" class="type">text</text>
+<text x="10" y="102" class="key">PK / FK</text>
+<text x="68" y="102" class="">prompt_id</text>
+<text x="250" y="102" class="type">uuid</text>
+</g>
+<g id="prompts.public_runs" transform="translate(40 426)"><rect width="260" height="115" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.public_runs</text>
+<text x="10" y="56" class="key">PK / FK</text>
+<text x="68" y="56" class="">prompt_id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="10" y="79" class="key">PK</text>
+<text x="68" y="79" class="">hour</text>
+<text x="250" y="79" class="type">timestamptz</text>
+<text x="68" y="102" class="">runs</text>
+<text x="250" y="102" class="type">bigint</text>
+</g>
+<g id="execution.prompt_settings" transform="translate(40 564)"><rect width="260" height="115" rx="8" fill="white" stroke="#c5d3df"/><path fill="#5b4596" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">execution.prompt_settings</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">actor</text>
+<text x="250" y="56" class="type">text</text>
+<text x="10" y="79" class="key">PK / FK</text>
+<text x="68" y="79" class="">prompt_id</text>
+<text x="250" y="79" class="type">uuid</text>
+<text x="68" y="102" class="">settings</text>
+<text x="250" y="102" class="type">jsonb</text>
+</g>
+<g id="prompts.prompt" transform="translate(366 233)"><rect width="260" height="184" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.prompt</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="68" y="79" class="">owner_id</text>
+<text x="250" y="79" class="type">text</text>
+<text x="68" y="102" class="">public</text>
+<text x="250" y="102" class="type">boolean</text>
+<text x="68" y="125" class="">version</text>
+<text x="250" y="125" class="type">bigint</text>
+<text x="68" y="148" class="">published_at</text>
+<text x="250" y="148" class="type">timestamptz</text>
+<text x="68" y="171" class="">featured</text>
+<text x="250" y="171" class="type">boolean</text>
+</g>
+<g id="prompts.report" transform="translate(366 487)"><rect width="260" height="161" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.report</text>
+<text x="10" y="56" class="key">PK / FK</text>
+<text x="68" y="56" class="">prompt_id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="10" y="79" class="key">PK</text>
+<text x="68" y="79" class="">account_id</text>
+<text x="250" y="79" class="type">text</text>
+<text x="10" y="102" class="key">PK / FK</text>
+<text x="68" y="102" class="">version</text>
+<text x="250" y="102" class="type">bigint</text>
+<text x="68" y="125" class="">reason</text>
+<text x="250" y="125" class="type">text</text>
+<text x="68" y="148" class="">created_at</text>
+<text x="250" y="148" class="type">timestamptz</text>
+</g>
+<g id="prompts.version" transform="translate(692 150)"><rect width="260" height="253" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.version</text>
+<text x="10" y="56" class="key">PK / FK</text>
+<text x="68" y="56" class="">prompt_id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="10" y="79" class="key">PK</text>
+<text x="68" y="79" class="">version</text>
+<text x="250" y="79" class="type">bigint</text>
+<text x="68" y="102" class="">title</text>
+<text x="250" y="102" class="type">text</text>
+<text x="68" y="125" class="">body</text>
+<text x="250" y="125" class="type">text</text>
+<text x="68" y="148" class="">created_at</text>
+<text x="250" y="148" class="type">timestamptz</text>
+<text x="68" y="171" class="">category</text>
+<text x="250" y="171" class="type">text</text>
+<text x="68" y="194" class="">messages</text>
+<text x="250" y="194" class="type">jsonb</text>
+<text x="68" y="217" class="">tags</text>
+<text x="250" y="217" class="type">text[]</text>
+<text x="68" y="240" class="">note</text>
+<text x="250" y="240" class="type">text</text>
+</g>
+<g id="prompts.outbox" transform="translate(692 452)"><rect width="260" height="276" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.outbox</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="10" y="79" class="key">FK</text>
+<text x="68" y="79" class="">prompt_id</text>
+<text x="250" y="79" class="type">uuid</text>
+<text x="10" y="102" class="key">FK</text>
+<text x="68" y="102" class="">version</text>
+<text x="250" y="102" class="type">bigint</text>
+<text x="68" y="125" class="">queue</text>
+<text x="250" y="125" class="type">text</text>
+<text x="68" y="148" class="">event_type</text>
+<text x="250" y="148" class="type">text</text>
+<text x="68" y="171" class="">metadata</text>
+<text x="250" y="171" class="type">jsonb</text>
+<text x="68" y="194" class="">occurred_at</text>
+<text x="250" y="194" class="type">timestamptz</text>
+<text x="68" y="217" class="">available_at</text>
+<text x="250" y="217" class="type">timestamptz</text>
+<text x="68" y="240" class="">attempts</text>
+<text x="250" y="240" class="type">integer</text>
+<text x="68" y="263" class="">finished_at</text>
+<text x="250" y="263" class="type">timestamptz</text>
+</g>
+<g id="execution.run" transform="translate(1018 150)"><rect width="260" height="483" rx="8" fill="white" stroke="#c5d3df"/><path fill="#5b4596" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">execution.run</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="68" y="79" class="">actor</text>
+<text x="250" y="79" class="type">text</text>
+<text x="10" y="102" class="key">FK</text>
+<text x="68" y="102" class="">prompt_id</text>
+<text x="250" y="102" class="type">uuid</text>
+<text x="10" y="125" class="key">FK</text>
+<text x="68" y="125" class="">version</text>
+<text x="250" y="125" class="type">bigint</text>
+<text x="68" y="148" class="">inputs</text>
+<text x="250" y="148" class="type">jsonb</text>
+<text x="68" y="171" class="">settings</text>
+<text x="250" y="171" class="type">jsonb</text>
+<text x="68" y="194" class="">credential</text>
+<text x="250" y="194" class="type">bytea</text>
+<text x="68" y="217" class="">status</text>
+<text x="250" y="217" class="type">text</text>
+<text x="68" y="240" class="">created_at</text>
+<text x="250" y="240" class="type">timestamptz</text>
+<text x="68" y="263" class="">available_at</text>
+<text x="250" y="263" class="type">timestamptz</text>
+<text x="68" y="286" class="">started_at</text>
+<text x="250" y="286" class="type">timestamptz</text>
+<text x="68" y="309" class="">heartbeat</text>
+<text x="250" y="309" class="type">timestamptz</text>
+<text x="68" y="332" class="">finished_at</text>
+<text x="250" y="332" class="type">timestamptz</text>
+<text x="68" y="355" class="">output</text>
+<text x="250" y="355" class="type">text</text>
+<text x="68" y="378" class="">input_tokens</text>
+<text x="250" y="378" class="type">integer</text>
+<text x="68" y="401" class="">output_tokens</text>
+<text x="250" y="401" class="type">integer</text>
+<text x="68" y="424" class="">estimated_usd</text>
+<text x="250" y="424" class="type">numeric</text>
+<text x="68" y="447" class="">error</text>
+<text x="250" y="447" class="type">text</text>
+<text x="68" y="470" class="">cancel_requested</text>
+<text x="250" y="470" class="type">boolean</text>
+</g>
+<g id="credits.run_charge" transform="translate(1344 150)"><rect width="260" height="207" rx="8" fill="white" stroke="#c5d3df"/><path fill="#08695e" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">credits.run_charge</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">run_id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="10" y="79" class="key">FK</text>
+<text x="68" y="79" class="">account_id</text>
+<text x="250" y="79" class="type">text</text>
+<text x="68" y="102" class="">reserved_usd</text>
+<text x="250" y="102" class="type">numeric</text>
+<text x="68" y="125" class="">credits_per_usd</text>
+<text x="250" y="125" class="type">numeric</text>
+<text x="68" y="148" class="">charged_usd</text>
+<text x="250" y="148" class="type">numeric</text>
+<text x="68" y="171" class="">created_at</text>
+<text x="250" y="171" class="type">timestamptz</text>
+<text x="68" y="194" class="">settled_at</text>
+<text x="250" y="194" class="type">timestamptz</text>
+</g>
+<g id="credits.balance" transform="translate(1344 455)"><rect width="260" height="92" rx="8" fill="white" stroke="#c5d3df"/><path fill="#08695e" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">credits.balance</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">account_id</text>
+<text x="250" y="56" class="type">text</text>
+<text x="68" y="79" class="">amount</text>
+<text x="250" y="79" class="type">numeric</text>
+</g>
+<g id="analytics.event" transform="translate(1018 687)"><rect width="260" height="138" rx="8" fill="white" stroke="#c5d3df"/><path fill="#9a5017" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">analytics.event</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="68" y="79" class="">occurred_at</text>
+<text x="250" y="79" class="type">timestamptz</text>
+<text x="68" y="102" class="">event_type</text>
+<text x="250" y="102" class="type">text</text>
+<text x="68" y="125" class="">metadata</text>
+<text x="250" y="125" class="type">jsonb</text>
+</g>
+<g id="prompts.creator" transform="translate(366 690)"><rect width="260" height="92" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">prompts.creator</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">owner_id</text>
+<text x="250" y="56" class="type">text</text>
+<text x="68" y="79" class="">handle</text>
+<text x="250" y="79" class="type">text</text>
+</g>
+<text x="40" y="883" class="label">Settings, account records and archive</text>
+<g id="execution.preferences" transform="translate(40 910)"><rect width="260" height="92" rx="8" fill="white" stroke="#c5d3df"/><path fill="#5b4596" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">execution.preferences</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">actor</text>
+<text x="250" y="56" class="type">text</text>
+<text x="68" y="79" class="">settings</text>
+<text x="250" y="79" class="type">jsonb</text>
+</g>
+<g id="execution.provider_key" transform="translate(40 1080)"><rect width="260" height="138" rx="8" fill="white" stroke="#c5d3df"/><path fill="#5b4596" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">execution.provider_key</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">actor</text>
+<text x="250" y="56" class="type">text</text>
+<text x="10" y="79" class="key">PK</text>
+<text x="68" y="79" class="">provider</text>
+<text x="250" y="79" class="type">text</text>
+<text x="68" y="102" class="">credential</text>
+<text x="250" y="102" class="type">bytea</text>
+<text x="68" y="125" class="">suffix</text>
+<text x="250" y="125" class="type">varchar(4)</text>
+</g>
+<g id="execution.model_catalog" transform="translate(366 910)"><rect width="260" height="138" rx="8" fill="white" stroke="#c5d3df"/><path fill="#5b4596" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">execution.model_catalog</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">provider</text>
+<text x="250" y="56" class="type">text</text>
+<text x="68" y="79" class="">models</text>
+<text x="250" y="79" class="type">text[]</text>
+<text x="68" y="102" class="">source</text>
+<text x="250" y="102" class="type">text</text>
+<text x="68" y="125" class="">checked_at</text>
+<text x="250" y="125" class="type">timestamptz</text>
+</g>
+<g id="credits.platform_model" transform="translate(366 1080)"><rect width="260" height="92" rx="8" fill="white" stroke="#c5d3df"/><path fill="#08695e" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">credits.platform_model</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">model</text>
+<text x="250" y="56" class="type">text</text>
+<text x="68" y="79" class="">enabled</text>
+<text x="250" y="79" class="type">boolean</text>
+</g>
+<g id="credits.policy" transform="translate(692 910)"><rect width="260" height="161" rx="8" fill="white" stroke="#c5d3df"/><path fill="#08695e" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">credits.policy</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">singleton</text>
+<text x="250" y="56" class="type">boolean</text>
+<text x="68" y="79" class="">signup</text>
+<text x="250" y="79" class="type">bigint</text>
+<text x="68" y="102" class="">rate</text>
+<text x="250" y="102" class="type">bigint</text>
+<text x="68" y="125" class="">cap</text>
+<text x="250" y="125" class="type">bigint</text>
+<text x="68" y="148" class="">period</text>
+<text x="250" y="148" class="type">text</text>
+</g>
+<g id="credits.signup" transform="translate(1018 910)"><rect width="260" height="115" rx="8" fill="white" stroke="#c5d3df"/><path fill="#08695e" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">credits.signup</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">account_id</text>
+<text x="250" y="56" class="type">text</text>
+<text x="68" y="79" class="">amount</text>
+<text x="250" y="79" class="type">bigint</text>
+<text x="68" y="102" class="">created_at</text>
+<text x="250" y="102" class="type">timestamptz</text>
+</g>
+<g id="credits.admin_grant" transform="translate(1018 1080)"><rect width="260" height="161" rx="8" fill="white" stroke="#c5d3df"/><path fill="#08695e" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">credits.admin_grant</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">id</text>
+<text x="250" y="56" class="type">uuid</text>
+<text x="68" y="79" class="">admin_id</text>
+<text x="250" y="79" class="type">text</text>
+<text x="68" y="102" class="">account_id</text>
+<text x="250" y="102" class="type">text</text>
+<text x="68" y="125" class="">amount</text>
+<text x="250" y="125" class="type">bigint</text>
+<text x="68" y="148" class="">created_at</text>
+<text x="250" y="148" class="type">timestamptz</text>
+</g>
+<g id="task_archive.tasks" transform="translate(1344 910)"><rect width="260" height="115" rx="8" fill="white" stroke="#c5d3df"/><path fill="#53667b" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">task_archive.tasks</text>
+<text x="10" y="56" class="key">PK</text>
+<text x="68" y="56" class="">id</text>
+<text x="250" y="56" class="type">integer</text>
+<text x="68" y="79" class="">title</text>
+<text x="250" y="79" class="type">varchar(200)</text>
+<text x="68" y="102" class="">completed</text>
+<text x="250" y="102" class="type">boolean</text>
+</g>
+<path class="edge " d="M300 201H333V264H366"/>
+<text x="308" y="196" class="label">*</text>
+<text x="348" y="259" class="label">1</text>
+<path class="edge " d="M300 338H333V310H366"/>
+<text x="308" y="333" class="label">*</text>
+<text x="348" y="305" class="label">1</text>
+<path class="edge " d="M300 478H325V358H366"/>
+<text x="308" y="473" class="label">*</text>
+<text x="348" y="353" class="label">1</text>
+<path class="edge " d="M300 614H348V397H366"/>
+<text x="308" y="609" class="label">*</text>
+<text x="353" y="392" class="label">1</text>
+<path class="edge " d="M626 285H692"/>
+<text x="632" y="279" class="label">1</text>
+<text x="676" y="279" class="label">*</text>
+<path class="edge " d="M626 542H660V365H692"/>
+<text x="633" y="536" class="label">*</text>
+<text x="675" y="359" class="label">1</text>
+<path class="edge " d="M822 403V452"/>
+<text x="831" y="421" class="label">1</text>
+<text x="831" y="449" class="label">*</text>
+<path class="edge " d="M952 253H1018"/>
+<text x="959" y="247" class="label">1</text>
+<text x="1003" y="247" class="label">*</text>
+<path class="edge logical" d="M1278 205H1344"/>
+<text x="1284" y="199" class="label">1</text>
+<text x="1328" y="199" class="label">?</text>
+<path class="edge " d="M1474 357V455"/>
+<text x="1483" y="379" class="label">*</text>
+<text x="1483" y="447" class="label">1</text>
+<path class="edge logical" d="M952 704H1018"/>
+<text x="958" y="698" class="label">1</text>
+<text x="1001" y="698" class="label">?</text>
+<text x="40" y="1281" class="label">Reporting views</text>
+<text x="40" y="1311" class="">analytics.activity aggregates events by UTC day, event type, actor and category.   •   analytics.balances reads credits.balance directly.</text>
+<text x="1344" y="1114" class="label">Archive</text>
+<text x="1344" y="1144" class="">Retired tasks have no links</text>
+<text x="1344" y="1167" class="">to active tables.</text>
+</svg>
