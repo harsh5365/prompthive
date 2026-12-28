@@ -77,7 +77,7 @@ class SQLRunRepository:
                 dict(provider=provider, models=models, source=source),
             )
 
-    def funding(self, actor: str) -> tuple[Decimal, list[str]]:
+    def funding(self, actor: UUID) -> tuple[Decimal, list[str]]:
         with self.engine.connect() as db:
             rate, cap, _ = self._limits(db)
             balance = db.scalar(BALANCE, {"actor": actor}) or Decimal(0)
@@ -93,7 +93,7 @@ class SQLRunRepository:
             return balance, models
 
     def quote(
-        self, actor: str, model: str, estimate: Decimal
+        self, actor: UUID, model: str, estimate: Decimal
     ) -> tuple[Decimal, Decimal, str | None]:
         with self.engine.connect() as db:
             rate, cap, period = self._limits(db)
@@ -108,7 +108,7 @@ class SQLRunRepository:
                 error = "Insufficient platform credits."
             return balance, amount, error
 
-    def keys(self, actor: str) -> dict[str, str]:
+    def keys(self, actor: UUID) -> dict[str, str]:
         with self.engine.connect() as db:
             rows = db.execute(
                 text(
@@ -119,7 +119,7 @@ class SQLRunRepository:
             return {provider: "••••" + suffix for provider, suffix in rows}
 
     def change_key(
-        self, actor: str, provider: str, encrypted: bytes | None, suffix: str
+        self, actor: UUID, provider: str, encrypted: bytes | None, suffix: str
     ) -> None:
         params = {"actor": actor, "provider": provider}
         with self.engine.begin() as db:
@@ -150,7 +150,7 @@ class SQLRunRepository:
             )
 
     def enqueue(
-        self, actor: str, request: Submission, estimate: Decimal | None = None
+        self, actor: UUID, request: Submission, estimate: Decimal | None = None
     ) -> UUID | None:
         key = uuid4()
         params = {
@@ -194,7 +194,7 @@ class SQLRunRepository:
             )
         return key
 
-    def save_preferences(self, actor: str, prompt: UUID, settings: Settings) -> None:
+    def save_preferences(self, actor: UUID, prompt: UUID, settings: Settings) -> None:
         with self.engine.begin() as db:
             db.execute(
                 SAVE_SETTINGS,
@@ -205,7 +205,7 @@ class SQLRunRepository:
                 },
             )
 
-    def preferences(self, actor: str, prompt: UUID) -> Settings:
+    def preferences(self, actor: UUID, prompt: UUID) -> Settings:
         with self.engine.connect() as db:
             saved = db.scalar(
                 text("""
@@ -215,7 +215,7 @@ class SQLRunRepository:
             )
             return Settings(**(saved or {}))
 
-    def history(self, actor: str, prompt: UUID | None, offset: int) -> list[Run]:
+    def history(self, actor: UUID, prompt: UUID | None, offset: int) -> list[Run]:
         with self.engine.connect() as db:
             rows = db.execute(
                 text(f"""
@@ -227,7 +227,7 @@ class SQLRunRepository:
             ).mappings()
             return [unpack(row) for row in rows]
 
-    def get(self, actor: str, key: UUID) -> Run | None:
+    def get(self, actor: UUID, key: UUID) -> Run | None:
         with self.engine.connect() as db:
             row = (
                 db.execute(
@@ -239,7 +239,7 @@ class SQLRunRepository:
             )
             return unpack(row) if row else None
 
-    def delete(self, actor: str, key: UUID) -> bool:
+    def delete(self, actor: UUID, key: UUID) -> bool:
         with self.engine.begin() as db:
             return bool(
                 db.execute(
@@ -251,7 +251,7 @@ class SQLRunRepository:
                 ).rowcount
             )
 
-    def cancel(self, actor: str, key: UUID) -> bool:
+    def cancel(self, actor: UUID, key: UUID) -> bool:
         with self.engine.begin() as db:
             status = db.scalar(
                 text("""
@@ -266,7 +266,7 @@ class SQLRunRepository:
                 settle(db, key, None)
             return status is not None
 
-    def claim(self, key: UUID) -> tuple[str, Run, bytes | None] | None:
+    def claim(self, key: UUID) -> tuple[UUID, Run, bytes | None] | None:
         with self.engine.begin() as db:
             row = (
                 db.execute(

@@ -16,7 +16,7 @@ class PromptService:
 
     def save(
         self,
-        actor: str,
+        actor: UUID,
         key: UUID | None,
         title: str,
         messages: tuple[Message, ...] | str,
@@ -28,13 +28,13 @@ class PromptService:
             messages = (Message("user", messages),)
         return self.repository.save(actor, key, title, messages, public, tags, note)
 
-    def owned(self, actor: str) -> list[Prompt]:
+    def owned(self, actor: UUID) -> list[Prompt]:
         return self.repository.owned(actor)
 
-    def history(self, actor: str, key: UUID) -> list[Prompt]:
+    def history(self, actor: UUID, key: UUID) -> list[Prompt]:
         return self.repository.history(actor, key)
 
-    def restore(self, actor: str, key: UUID, version: int) -> Prompt | None:
+    def restore(self, actor: UUID, key: UUID, version: int) -> Prompt | None:
         for item in self.history(actor, key):
             if item.version == version:
                 return self.repository.save(
@@ -48,10 +48,10 @@ class PromptService:
                 )
         return None
 
-    def get(self, actor: str, key: UUID) -> Prompt | None:
+    def get(self, actor: UUID, key: UUID) -> Prompt | None:
         return self.repository.visible(actor, [key]).get(key)
 
-    def search(self, actor: str, query: str) -> list[Prompt]:
+    def search(self, actor: UUID, query: str) -> list[Prompt]:
         hits = self.index.search(query, actor)
         current = self.repository.visible(actor, [key for key, _ in hits])
         return [
@@ -60,12 +60,12 @@ class PromptService:
             if key in current and current[key].version == version
         ]
 
-    def identify(self, actor: str, handle: str | None) -> None:
+    def identify(self, actor: UUID, handle: str | None) -> None:
         if handle:
             self.repository.identify(actor, handle)
 
     def discover(
-        self, actor: str, query: str, rank: Ranking, category: str, creator: str,
+        self, actor: UUID, query: str, rank: Ranking, category: str, creator: str,
         suggest: bool = False,
     ) -> DiscoveryResults:
         query = query.strip()

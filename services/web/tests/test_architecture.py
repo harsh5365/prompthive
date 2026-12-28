@@ -26,6 +26,21 @@ class ArchitectureTests(unittest.TestCase):
         )
 
     @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "PostgreSQL integration")
+    def test_native_identity_columns(self) -> None:
+        engine = create_database(os.environ["TEST_DATABASE_URL"])
+        self.addCleanup(engine.dispose)
+        with engine.connect() as db:
+            columns = db.execute(text("""
+                SELECT table_schema, table_name, column_name, data_type
+                FROM information_schema.columns
+                WHERE table_schema IN ('prompts', 'execution', 'credits', 'analytics')
+                AND column_name IN ('actor', 'owner_id', 'account_id', 'admin_id')
+            """)).all()
+            self.assertEqual(len(columns), 16)  # 14 columns and two views
+            for column in columns:
+                self.assertEqual(column.data_type, "uuid", column)
+
+    @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "PostgreSQL integration")
     def test_outbox_recovery_visibility_and_reporting(self) -> None:
         engine = create_database(os.environ["TEST_DATABASE_URL"])
         self.addCleanup(engine.dispose)
@@ -42,8 +57,8 @@ class ArchitectureTests(unittest.TestCase):
             index = Mock()
             index.index.return_value = "Writing"
             service = PromptService(SQLPromptRepository(scoped), index)
-            owner = str(uuid4())
-            other = str(uuid4())
+            owner = uuid4()
+            other = uuid4()
 
             savepoint = db.begin_nested()
             failed = service.save(owner, None, "rollback", "draft", False)
@@ -77,7 +92,7 @@ class ArchitectureTests(unittest.TestCase):
                     text("""
                 SELECT count(*) FROM analytics.event WHERE metadata->>'actor'=:actor
             """),
-                    {"actor": owner},
+                    {"actor": str(owner)},
                 ),
                 2,
             )

@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import Connection, Engine, text
 
@@ -28,7 +29,7 @@ class SQLCreditRepository:
     def __init__(self, engine: Engine):
         self.engine = engine
 
-    def allocate(self, account: str) -> None:
+    def allocate(self, account: UUID) -> None:
         with self.engine.begin() as db:
             db.execute(
                 text("""
@@ -44,7 +45,7 @@ class SQLCreditRepository:
                 {"account": account},
             )
 
-    def wallet(self, account: str, offset: int) -> dict:
+    def wallet(self, account: UUID, offset: int) -> dict:
         with self.engine.connect() as db:
             rows = db.execute(
                 text("""

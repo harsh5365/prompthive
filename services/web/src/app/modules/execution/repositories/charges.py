@@ -26,7 +26,7 @@ def exceeds_cap(
 def reserve(
     db: Connection,
     key: UUID,
-    actor: str,
+    actor: UUID,
     estimate: Decimal,
     rate: int,
     cap: int,

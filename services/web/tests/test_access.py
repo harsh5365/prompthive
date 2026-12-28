@@ -3,6 +3,7 @@
 import time
 import unittest
 from unittest.mock import Mock
+from uuid import uuid4
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -12,6 +13,7 @@ from app.modules.access.keycloak import Keycloak
 
 class AccessTests(unittest.TestCase):
     def setUp(self) -> None:
+        self.subject = uuid4()
         self.provider = Keycloak()
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self.provider.keys = Mock()
@@ -19,7 +21,7 @@ class AccessTests(unittest.TestCase):
 
     def token(self, **overrides: object) -> str:
         claims = {
-            "iss": self.provider.issuer, "sub": "test-account", "aud": "prompt-api",
+            "iss": self.provider.issuer, "sub": str(self.subject), "aud": "prompt-api",
             "typ": "Bearer", "azp": "prompt-web", "iat": int(time.time()),
             "exp": int(time.time()) + 60, "realm_access": {"roles": ["user"]},
         }
@@ -42,7 +44,7 @@ class AccessTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.provider.authenticate(self.token(realm_access={"roles": ["unrelated"]}))
         account = self.provider.authenticate(self.token())
-        self.assertEqual(account.subject, "test-account")
+        self.assertEqual(account.subject, self.subject)
         self.assertFalse(account.admin)
 
     def test_route_permissions(self) -> None:
@@ -61,6 +63,8 @@ class AccessTests(unittest.TestCase):
             for claims, status in (
                 ({"aud": "other"}, 401),
                 ({"exp": 1}, 401),
+                ({"sub": "invalid"}, 401),
+                ({"sub": self.subject.hex}, 401),
                 ({"realm_access": {"roles": ["other"]}}, 403),
                 ({}, 403),
                 ({"realm_access": {"roles": ["admin"]}}, 200),

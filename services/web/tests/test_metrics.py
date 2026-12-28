@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import Mock, patch
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -20,7 +21,8 @@ class MetricsTests(unittest.TestCase):
             self.assertEqual(client.get("/me").status_code, 401)
             self.assertEqual(metrics.active_users(), 0)
             with patch("app.metrics.monotonic", return_value=100):
-                for subject in ("alice", "alice", "bob"):
+                alice, bob = uuid4(), uuid4()
+                for subject in (alice, alice, bob):
                     auth.return_value = Account("issuer", subject, False)
                     self.assertEqual(client.get("/me", headers=headers).status_code, 200)
                 self.assertEqual(metrics.active_users(), 2)

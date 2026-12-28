@@ -6,7 +6,7 @@ import re
 import time
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from compose_client import api, browser, grafana, issuer, login, oidc, send, site, token
 
@@ -35,9 +35,13 @@ assert 'name="password-confirm"' in registration and 'name="email"' in registrat
 send(client, api + "/prompts/mine", status=401)
 send(client, api + "/prompts/mine", headers={"Authorization": "Bearer invalid"}, status=401)
 user, admin = token("user"), token("admin")
-assert not json.loads(send(client, api + "/me", headers=user))["admin"]
+account = json.loads(send(client, api + "/me", headers=user))
+assert not account["admin"]
+assert str(UUID(account["subject"])) == account["subject"]
 assert json.loads(send(client, api + "/me", headers=admin))["admin"]
-assert json.loads(send(client, api + "/me", headers=user))["verified"] is True
+assert account["verified"] is True
+send(client, api + f"/admin/grants/{uuid4()}?account=invalid&amount=1",
+     method="PUT", headers=admin, status=422)
 for route in ("/admin/credits", "/admin/analytics", "/admin/models", "/admin/users", "/admin/logs", "/admin/queues"):
     send(client, api + route, status=401)
     send(client, api + route, headers=user, status=403)

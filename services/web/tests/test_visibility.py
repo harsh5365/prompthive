@@ -35,9 +35,9 @@ class VisibilityTests(unittest.TestCase):
                 yield db
 
         scoped = Mock(begin=transaction, connect=transaction)
-        self.owner = Account("issuer", str(uuid4()), False, "author-" + uuid4().hex)
-        self.reader = Account("issuer", str(uuid4()), False)
-        self.admin = Account("issuer", str(uuid4()), True)
+        self.owner = Account("issuer", uuid4(), False, "author-" + uuid4().hex)
+        self.reader = Account("issuer", uuid4(), False)
+        self.admin = Account("issuer", uuid4(), True)
         self.actor = self.owner
         self.index = Mock()
         self.runner = Mock()

@@ -15,5 +15,5 @@ class AdminRepository(Protocol):
     def set_model(self, model: str, enabled: bool) -> None: ...
 
     def grant(
-        self, key: UUID, admin: str, account: str, amount: int
+        self, key: UUID, admin: UUID, account: UUID, amount: int
     ) -> Decimal | None: ...

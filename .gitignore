@@ -21,3 +21,5 @@ node_modules/
 *.tsbuildinfo
 
 /tools/editors/editor_shortcuts.py
+
+/.local-backups/

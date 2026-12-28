@@ -26,7 +26,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="250" y="56" class="type">uuid</text>
 <text x="10" y="79" class="key">PK</text>
 <text x="68" y="79" class="">account_id</text>
-<text x="250" y="79" class="type">text</text>
+<text x="250" y="79" class="type">uuid</text>
 <text x="68" y="102" class="">created_at</text>
 <text x="250" y="102" class="type">timestamptz</text>
 </g>
@@ -34,7 +34,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="13" y="24" class="name">prompts.saved</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">account_id</text>
-<text x="250" y="56" class="type">text</text>
+<text x="250" y="56" class="type">uuid</text>
 <text x="10" y="79" class="key">PK</text>
 <text x="68" y="79" class="">collection</text>
 <text x="250" y="79" class="type">text</text>
@@ -57,7 +57,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="13" y="24" class="name">execution.prompt_settings</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">actor</text>
-<text x="250" y="56" class="type">text</text>
+<text x="250" y="56" class="type">uuid</text>
 <text x="10" y="79" class="key">PK / FK</text>
 <text x="68" y="79" class="">prompt_id</text>
 <text x="250" y="79" class="type">uuid</text>
@@ -70,7 +70,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="68" y="56" class="">id</text>
 <text x="250" y="56" class="type">uuid</text>
 <text x="68" y="79" class="">owner_id</text>
-<text x="250" y="79" class="type">text</text>
+<text x="250" y="79" class="type">uuid</text>
 <text x="68" y="102" class="">public</text>
 <text x="250" y="102" class="type">boolean</text>
 <text x="68" y="125" class="">version</text>
@@ -87,7 +87,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="250" y="56" class="type">uuid</text>
 <text x="10" y="79" class="key">PK</text>
 <text x="68" y="79" class="">account_id</text>
-<text x="250" y="79" class="type">text</text>
+<text x="250" y="79" class="type">uuid</text>
 <text x="10" y="102" class="key">PK / FK</text>
 <text x="68" y="102" class="">version</text>
 <text x="250" y="102" class="type">bigint</text>
@@ -151,7 +151,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="68" y="56" class="">id</text>
 <text x="250" y="56" class="type">uuid</text>
 <text x="68" y="79" class="">actor</text>
-<text x="250" y="79" class="type">text</text>
+<text x="250" y="79" class="type">uuid</text>
 <text x="10" y="102" class="key">FK</text>
 <text x="68" y="102" class="">prompt_id</text>
 <text x="250" y="102" class="type">uuid</text>
@@ -196,7 +196,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="250" y="56" class="type">uuid</text>
 <text x="10" y="79" class="key">FK</text>
 <text x="68" y="79" class="">account_id</text>
-<text x="250" y="79" class="type">text</text>
+<text x="250" y="79" class="type">uuid</text>
 <text x="68" y="102" class="">reserved_usd</text>
 <text x="250" y="102" class="type">numeric</text>
 <text x="68" y="125" class="">credits_per_usd</text>
@@ -212,7 +212,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="13" y="24" class="name">credits.balance</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">account_id</text>
-<text x="250" y="56" class="type">text</text>
+<text x="250" y="56" class="type">uuid</text>
 <text x="68" y="79" class="">amount</text>
 <text x="250" y="79" class="type">numeric</text>
 </g>
@@ -232,7 +232,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="13" y="24" class="name">prompts.creator</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">owner_id</text>
-<text x="250" y="56" class="type">text</text>
+<text x="250" y="56" class="type">uuid</text>
 <text x="68" y="79" class="">handle</text>
 <text x="250" y="79" class="type">text</text>
 </g>
@@ -241,7 +241,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="13" y="24" class="name">execution.preferences</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">actor</text>
-<text x="250" y="56" class="type">text</text>
+<text x="250" y="56" class="type">uuid</text>
 <text x="68" y="79" class="">settings</text>
 <text x="250" y="79" class="type">jsonb</text>
 </g>
@@ -249,7 +249,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="13" y="24" class="name">execution.provider_key</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">actor</text>
-<text x="250" y="56" class="type">text</text>
+<text x="250" y="56" class="type">uuid</text>
 <text x="10" y="79" class="key">PK</text>
 <text x="68" y="79" class="">provider</text>
 <text x="250" y="79" class="type">text</text>
@@ -296,7 +296,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="13" y="24" class="name">credits.signup</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">account_id</text>
-<text x="250" y="56" class="type">text</text>
+<text x="250" y="56" class="type">uuid</text>
 <text x="68" y="79" class="">amount</text>
 <text x="250" y="79" class="type">bigint</text>
 <text x="68" y="102" class="">created_at</text>
@@ -308,9 +308,9 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="68" y="56" class="">id</text>
 <text x="250" y="56" class="type">uuid</text>
 <text x="68" y="79" class="">admin_id</text>
-<text x="250" y="79" class="type">text</text>
+<text x="250" y="79" class="type">uuid</text>
 <text x="68" y="102" class="">account_id</text>
-<text x="250" y="102" class="type">text</text>
+<text x="250" y="102" class="type">uuid</text>
 <text x="68" y="125" class="">amount</text>
 <text x="250" y="125" class="type">bigint</text>
 <text x="68" y="148" class="">created_at</text>

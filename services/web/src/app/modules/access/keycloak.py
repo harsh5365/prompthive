@@ -1,4 +1,5 @@
 import os
+from uuid import UUID
 
 import jwt
 
@@ -22,10 +23,17 @@ class Keycloak:
         )
         if claims.get("typ") != "Bearer" or claims.get("azp") != "prompt-web":
             raise jwt.InvalidTokenError("Unexpected token type or client")
+        try:
+            subject = UUID(claims["sub"])
+        except (ValueError, TypeError, AttributeError) as error:
+            raise jwt.InvalidTokenError("Invalid account ID") from error
+        # Subjects are case-sensitive. Reject alternate spellings of the same UUID.
+        if str(subject) != claims["sub"]:
+            raise jwt.InvalidTokenError("Noncanonical account ID")
         roles = claims.get("realm_access", {}).get("roles", [])
         if not isinstance(roles, list) or not ("admin" in roles or "user" in roles):
             raise PermissionError
         handle = claims.get("preferred_username")
         if not isinstance(handle, str) or "@" in handle:
             handle = None
-        return Account(self.issuer, claims["sub"], "admin" in roles, handle, claims.get("email_verified") is True)
+        return Account(self.issuer, subject, "admin" in roles, handle, claims.get("email_verified") is True)

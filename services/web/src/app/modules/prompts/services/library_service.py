@@ -16,27 +16,27 @@ class LibraryService:
         self.runner = runner
 
     def explore(
-        self, featured: bool, query: str, actor: str | None
+        self, featured: bool, query: str, actor: UUID | None
     ) -> list[Prompt]:
         return self.repository.explore(featured, query.strip(), actor)
 
-    def saved(self, actor: str, collection: str) -> list[Prompt]:
+    def saved(self, actor: UUID, collection: str) -> list[Prompt]:
         return self.repository.saved(actor, collection)
 
-    def remember(self, actor: str, key: UUID, collection: str) -> bool:
+    def remember(self, actor: UUID, key: UUID, collection: str) -> bool:
         return self.repository.remember(actor, key, collection)
 
-    def forget(self, actor: str, key: UUID, collection: str) -> None:
+    def forget(self, actor: UUID, key: UUID, collection: str) -> None:
         self.repository.forget(actor, key, collection)
 
     def feature(self, key: UUID, enabled: bool) -> bool:
         return self.repository.feature(key, enabled)
 
-    def fork(self, actor: str, key: UUID, version: int) -> Prompt | None:
+    def fork(self, actor: UUID, key: UUID, version: int) -> Prompt | None:
         return self.repository.fork(actor, key, version)
 
     def render(
-        self, actor: str, key: UUID, version: int, values: dict[str, str]
+        self, actor: UUID, key: UUID, version: int, values: dict[str, str]
     ) -> tuple[Message, ...] | None:
         original = self.repository.revision(actor, key, version)
         if original is None:
@@ -60,7 +60,7 @@ class LibraryService:
         return tuple(rendered)
 
     def run(
-        self, actor: str, key: UUID, version: int, values: dict[str, str]
+        self, actor: UUID, key: UUID, version: int, values: dict[str, str]
     ) -> str | None:
         rendered = self.render(actor, key, version, values)
         if rendered is None:
@@ -77,14 +77,14 @@ class LibraryService:
     def record_run(self, key: UUID) -> None:
         self.repository.record_run(key)
 
-    def collections(self, actor: str) -> list[str]:
+    def collections(self, actor: UUID) -> list[str]:
         return self.repository.collections(actor)
 
-    def state(self, actor: str, key: UUID) -> LibraryState | None:
+    def state(self, actor: UUID, key: UUID) -> LibraryState | None:
         return self.repository.state(actor, key)
 
-    def star(self, actor: str, key: UUID, enabled: bool) -> bool:
+    def star(self, actor: UUID, key: UUID, enabled: bool) -> bool:
         return self.repository.star(actor, key, enabled)
 
-    def report(self, actor: str, key: UUID, version: int, reason: str) -> bool:
+    def report(self, actor: UUID, key: UUID, version: int, reason: str) -> bool:
         return self.repository.report(actor, key, version, reason.strip())

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.credits.repositories.credit_repository import CreditRepository
 from app.modules.credits.schemas import Policy
 
@@ -13,11 +15,11 @@ class CreditService:
         self.models = models
         self.configured = configured
 
-    def allocate(self, account: str, verified: bool) -> None:
+    def allocate(self, account: UUID, verified: bool) -> None:
         if verified:
             self.repository.allocate(account)
 
-    def wallet(self, account: str, offset: int) -> dict:
+    def wallet(self, account: UUID, offset: int) -> dict:
         return self.repository.wallet(account, offset)
 
     def policy(self) -> dict:

@@ -27,5 +27,5 @@ class AdminService:
     def set_model(self, model: str, enabled: bool) -> None:
         self.repository.set_model(model, enabled)
 
-    def grant(self, key: UUID, admin: str, account: str, amount: int) -> Decimal | None:
+    def grant(self, key: UUID, admin: UUID, account: UUID, amount: int) -> Decimal | None:
         return self.repository.grant(key, admin, account, amount)

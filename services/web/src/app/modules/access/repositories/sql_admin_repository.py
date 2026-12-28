@@ -46,7 +46,7 @@ class SQLAdminRepository:
                 {"model": model, "enabled": enabled},
             )
 
-    def grant(self, key: UUID, admin: str, account: str, amount: int) -> Decimal | None:
+    def grant(self, key: UUID, admin: UUID, account: UUID, amount: int) -> Decimal | None:
         params = {"key": key, "admin": admin, "account": account, "amount": amount}
         with self.engine.begin() as db:
             created = db.scalar(

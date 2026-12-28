@@ -26,7 +26,7 @@ class ElasticIndex:
         )
         return result.raise_for_status().json()["embeddings"][0]
 
-    def index(self, prompt: Prompt, owner: str) -> str:
+    def index(self, prompt: Prompt, owner: UUID) -> str:
         result = httpx.post(
             self.ollama + "/generate",
             timeout=300,
@@ -85,7 +85,7 @@ class ElasticIndex:
                 "tags": prompt.tags,
                 "summary": summary,
                 "category": category,
-                "owner": owner,
+                "owner": str(owner),
                 "public": prompt.public,
                 "vector": vector,
             },
@@ -95,15 +95,15 @@ class ElasticIndex:
             response.raise_for_status()
         return category
 
-    def search(self, query: str, actor: str) -> list[tuple[UUID, int]]:
+    def search(self, query: str, actor: UUID) -> list[tuple[UUID, int]]:
         try:
             return self._search(query, actor)
         except httpx.HTTPError as error:
             raise SearchUnavailable from error
 
-    def _search(self, query: str, actor: str) -> list[tuple[UUID, int]]:
+    def _search(self, query: str, actor: UUID) -> list[tuple[UUID, int]]:
         visible = {
-            "bool": {"should": [{"term": {"owner": actor}}, {"term": {"public": True}}]}
+            "bool": {"should": [{"term": {"owner": str(actor)}}, {"term": {"public": True}}]}
         }
         result = httpx.post(
             self.url + "/_search",

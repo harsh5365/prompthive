@@ -38,8 +38,8 @@ class PromptTests(unittest.TestCase):
         engine = create_database(url)
         self.addCleanup(engine.dispose)
         app = create_app({"DATABASE_URL": url})
-        owner = Account("issuer", str(uuid4()), False)
-        other = Account("issuer", str(uuid4()), True)
+        owner = Account("issuer", uuid4(), False)
+        other = Account("issuer", uuid4(), True)
         actor = owner
         app.dependency_overrides[require_user] = lambda: actor
         with engine.connect() as db, TestClient(app) as client:

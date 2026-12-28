@@ -35,7 +35,7 @@ class SQLPromptRepository:
 
     def save(
         self,
-        actor: str,
+        actor: UUID,
         key: UUID | None,
         title: str,
         messages: tuple[Message, ...],
@@ -49,7 +49,7 @@ class SQLPromptRepository:
     def _save(
         self,
         db: Connection,
-        actor: str,
+        actor: UUID,
         key: UUID | None,
         title: str,
         messages: tuple[Message, ...],
@@ -111,7 +111,7 @@ class SQLPromptRepository:
             params["id"], row.version, title, body, row.public, messages, tags, note
         )
 
-    def visible(self, actor: str, keys: list[UUID]) -> dict[UUID, Prompt]:
+    def visible(self, actor: UUID, keys: list[UUID]) -> dict[UUID, Prompt]:
         with self.engine.connect() as db:
             rows = db.execute(
                 text(
@@ -124,7 +124,7 @@ class SQLPromptRepository:
             )
             return {row.id: snapshot(row) for row in rows}
 
-    def owned(self, actor: str) -> list[Prompt]:
+    def owned(self, actor: UUID) -> list[Prompt]:
         with self.engine.connect() as db:
             rows = db.execute(
                 text(
@@ -137,7 +137,7 @@ class SQLPromptRepository:
             )
             return [snapshot(row) for row in rows]
 
-    def history(self, actor: str, key: UUID) -> list[Prompt]:
+    def history(self, actor: UUID, key: UUID) -> list[Prompt]:
         with self.engine.connect() as db:
             rows = db.execute(
                 text(
@@ -150,7 +150,7 @@ class SQLPromptRepository:
             )
             return [snapshot(row) for row in rows]
 
-    def revision(self, actor: str, key: UUID, version: int) -> Prompt | None:
+    def revision(self, actor: UUID, key: UUID, version: int) -> Prompt | None:
         with self.engine.connect() as db:
             row = db.execute(
                 text(
@@ -163,7 +163,7 @@ class SQLPromptRepository:
             ).first()
             return snapshot(row) if row else None
 
-    def fork(self, actor: str, key: UUID, version: int) -> Prompt | None:
+    def fork(self, actor: UUID, key: UUID, version: int) -> Prompt | None:
         with self.engine.begin() as db:
             # Serialize the copy with revocation. The new prompt has its own visibility.
             row = db.execute(
@@ -190,7 +190,7 @@ class SQLPromptRepository:
             )
 
     def explore(
-        self, featured: bool, query: str, actor: str | None
+        self, featured: bool, query: str, actor: UUID | None
     ) -> list[Prompt]:
         with self.engine.connect() as db:
             rows = db.execute(
@@ -211,7 +211,7 @@ class SQLPromptRepository:
             )
             return [snapshot(row) for row in rows]
 
-    def saved(self, actor: str, collection: str) -> list[Prompt]:
+    def saved(self, actor: UUID, collection: str) -> list[Prompt]:
         with self.engine.connect() as db:
             rows = db.execute(
                 text(
@@ -227,7 +227,7 @@ class SQLPromptRepository:
             )
             return [snapshot(row) for row in rows]
 
-    def remember(self, actor: str, key: UUID, collection: str) -> bool:
+    def remember(self, actor: UUID, key: UUID, collection: str) -> bool:
         with self.engine.begin() as db:
             params = {"actor": actor, "id": key, "collection": collection}
             if not db.scalar(
@@ -247,7 +247,7 @@ class SQLPromptRepository:
             )
             return True
 
-    def forget(self, actor: str, key: UUID, collection: str) -> None:
+    def forget(self, actor: UUID, key: UUID, collection: str) -> None:
         with self.engine.begin() as db:
             db.execute(
                 text("""
@@ -269,7 +269,7 @@ class SQLPromptRepository:
                 )
             )
 
-    def collections(self, actor: str) -> list[str]:
+    def collections(self, actor: UUID) -> list[str]:
         with self.engine.connect() as db:
             return list(db.scalars(
                 text("""
@@ -282,7 +282,7 @@ class SQLPromptRepository:
                 {"actor": actor},
             ))
 
-    def state(self, actor: str, key: UUID) -> LibraryState | None:
+    def state(self, actor: UUID, key: UUID) -> LibraryState | None:
         with self.engine.connect() as db:
             row = db.execute(
                 text("""
@@ -309,7 +309,7 @@ class SQLPromptRepository:
                 tuple(row.reported_versions),
             )
 
-    def star(self, actor: str, key: UUID, enabled: bool) -> bool:
+    def star(self, actor: UUID, key: UUID, enabled: bool) -> bool:
         with self.engine.begin() as db:
             params = {"actor": actor, "id": key}
             if not db.scalar(
@@ -326,7 +326,7 @@ class SQLPromptRepository:
             db.execute(text(statement), params)
             return True
 
-    def report(self, actor: str, key: UUID, version: int, reason: str) -> bool:
+    def report(self, actor: UUID, key: UUID, version: int, reason: str) -> bool:
         with self.engine.begin() as db:
             params = {"id": key, "actor": actor, "version": version, "reason": reason}
             if not db.scalar(
@@ -357,7 +357,7 @@ class SQLPromptRepository:
                 SET runs=prompts.public_runs.runs+1
             """), {"key": key})
 
-    def identify(self, actor: str, handle: str) -> None:
+    def identify(self, actor: UUID, handle: str) -> None:
         with self.engine.begin() as db:
             db.execute(text("""
                 INSERT INTO prompts.creator VALUES (:actor, :handle)
@@ -366,7 +366,7 @@ class SQLPromptRepository:
             """), {"actor": actor, "handle": handle})
 
     def discover(
-        self, actor: str, query: str, rank: Ranking, category: str,
+        self, actor: UUID, query: str, rank: Ranking, category: str,
         creator: str, hits: list[tuple[UUID, int]],
     ) -> list[DiscoveryItem]:
         order = {

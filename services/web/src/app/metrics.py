@@ -2,6 +2,7 @@
 
 from threading import Lock
 from time import monotonic
+from uuid import UUID
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, ProcessCollector
 from sqlalchemy import Engine
@@ -28,11 +29,11 @@ class Metrics:
             "ph_authenticated_requests", "Requests with a validated account", registry=self.registry
         )
         self.lock = Lock()
-        self.seen: dict[str, float] = {}
+        self.seen: dict[UUID, float] = {}
         Gauge("ph_active_users", "Distinct accounts active in five minutes",
               registry=self.registry).set_function(self.active_users)
 
-    def record_user(self, subject: str) -> None:
+    def record_user(self, subject: UUID) -> None:
         self.authenticated.inc()
         with self.lock:
             self.seen[subject] = monotonic()

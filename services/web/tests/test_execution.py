@@ -21,6 +21,7 @@ from app.modules.execution.repositories.charges import reserve
 from app.modules.execution.repositories.http_provider import HTTPProvider
 from app.modules.execution.repositories.sql_run_repository import SQLRunRepository
 from app.modules.execution.services.run_service import RunService
+from app.modules.execution.settings import MODELS
 from app.modules.prompts import LibraryService
 from app.modules.prompts.repositories.sql_prompt_repository import SQLPromptRepository
 from app.modules.prompts.services.prompt_service import PromptService
@@ -43,8 +44,8 @@ class ExecutionTests(unittest.TestCase):
         scoped = Mock(begin=transaction, connect=transaction)
         repo = SQLPromptRepository(scoped)
         self.prompts = PromptService(repo, Mock())
-        self.owner = str(uuid4())
-        self.runner = Account("issuer", str(uuid4()), False)
+        self.owner = uuid4()
+        self.runner = Account("issuer", uuid4(), False)
         self.actor = self.runner
         self.prompt = self.prompts.save(self.owner, None, "Title", "One", True).id
         self.save("Two {{name}}")
@@ -60,6 +61,10 @@ class ExecutionTests(unittest.TestCase):
         }
         self.send = Mock()
         self.runs = SQLRunRepository(scoped)
+        # Pin the test catalog inside the rolled-back transaction. A worker may
+        # have refreshed the local catalog with different model names.
+        for provider, models in MODELS.items():
+            self.runs.replace_catalog(provider, list(models), "Test fixture")
         self.service = RunService(
             self.runs,
             LibraryService(repo, Mock()),

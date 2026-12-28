@@ -47,7 +47,7 @@ class RunService:
         if settings.model not in self.model_options()["models"][settings.provider]:
             raise ValueError("Model unavailable. Choose another model.")
 
-    def funding(self, actor: str) -> dict:
+    def funding(self, actor: UUID) -> dict:
         balance, models = self.runs.funding(actor)
         return {
             "balance": float(balance),
@@ -61,7 +61,7 @@ class RunService:
         }
 
     def _estimate(
-        self, actor: str, request: Submission
+        self, actor: UUID, request: Submission
     ) -> dict[str, Decimal | None] | None:
         self._validate_model(request.settings)
         if sum(len(k) + len(v) for k, v in request.inputs.items()) > 24000 or any(
@@ -92,7 +92,7 @@ class RunService:
             else None
         }
 
-    def estimate(self, actor: str, request: Submission) -> dict | None:
+    def estimate(self, actor: UUID, request: Submission) -> dict | None:
         estimate = self._estimate(actor, request)
         if estimate is None:
             return None
@@ -107,7 +107,7 @@ class RunService:
             result.update(balance=float(balance), credits=float(amount), error=error)
         return result
 
-    def submit(self, actor: str, request: Submission) -> UUID | None:
+    def submit(self, actor: UUID, request: Submission) -> UUID | None:
         estimate = self._estimate(actor, request)
         if estimate is None:
             return None
@@ -122,10 +122,10 @@ class RunService:
             raise ValueError("Save a personal key in Run settings first.")
         return run
 
-    def keys(self, actor: str) -> dict[str, str]:
+    def keys(self, actor: UUID) -> dict[str, str]:
         return self.runs.keys(actor)
 
-    def change_key(self, actor: str, provider: str, secret: str | None) -> None:
+    def change_key(self, actor: UUID, provider: str, secret: str | None) -> None:
         if provider not in MODELS or provider == "ollama":
             raise ValueError("Unsupported provider")
         if secret is None:
@@ -141,7 +141,7 @@ class RunService:
             actor, provider, self.cipher.encrypt(secret.encode()), secret[-4:]
         )
 
-    def save_preferences(self, actor: str, prompt: UUID, settings: Settings) -> bool:
+    def save_preferences(self, actor: UUID, prompt: UUID, settings: Settings) -> bool:
         self._validate_model(settings)
         if self.library.state(actor, prompt) is None:
             return False
@@ -153,23 +153,23 @@ class RunService:
         self.runs.save_preferences(actor, prompt, settings)
         return True
 
-    def preferences(self, actor: str, prompt: UUID | None) -> Settings | None:
+    def preferences(self, actor: UUID, prompt: UUID | None) -> Settings | None:
         if prompt is None:
             return Settings()
         if self.library.state(actor, prompt) is None:
             return None
         return self.runs.preferences(actor, prompt)
 
-    def history(self, actor: str, prompt: UUID | None, offset: int) -> list[Run]:
+    def history(self, actor: UUID, prompt: UUID | None, offset: int) -> list[Run]:
         return self.runs.history(actor, prompt, offset)
 
-    def get(self, actor: str, key: UUID) -> Run | None:
+    def get(self, actor: UUID, key: UUID) -> Run | None:
         return self.runs.get(actor, key)
 
-    def cancel(self, actor: str, key: UUID) -> bool:
+    def cancel(self, actor: UUID, key: UUID) -> bool:
         return self.runs.cancel(actor, key)
 
-    def delete(self, actor: str, key: UUID) -> bool:
+    def delete(self, actor: UUID, key: UUID) -> bool:
         return self.runs.delete(actor, key)
 
     def process(self, key: UUID) -> None:

@@ -59,7 +59,7 @@ def set_model(model: str, enabled: bool, admin: Admin) -> None:
 @router.put("/grants/{key}")
 def grant(
     key: UUID,
-    account: Annotated[str, Query(min_length=1, max_length=255, pattern=r"\S")],
+    account: UUID,
     amount: Annotated[int, Query(gt=0, le=2**63 - 1)],
     actor: Annotated[Account, Depends(require_admin)],
     admin: Admin,
