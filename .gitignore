@@ -19,3 +19,5 @@ node_modules/
 
 /services/frontend/next-env.d.ts
 *.tsbuildinfo
+
+/tools/editors/editor_shortcuts.py
