@@ -137,6 +137,30 @@ class HTTPProvider:
     def __init__(self, transport: httpx.BaseTransport | None = None):
         self.transport = transport
 
+    def validate_key(self, provider: str, secret: str) -> bool:
+        if provider == "openai":
+            url = "https://api.openai.com/v1/models"
+            headers = {"Authorization": f"Bearer {secret}"}
+        elif provider == "anthropic":
+            url = "https://api.anthropic.com/v1/models?limit=1"
+            headers = {"x-api-key": secret, "anthropic-version": "2023-06-01"}
+        else:
+            raise ValueError("Key validation unavailable for this provider")
+        try:
+            with httpx.Client(transport=self.transport, timeout=4) as client:
+                response = client.get(url, headers=headers)
+                if response.status_code == 401:
+                    return False
+                if response.status_code == 403:
+                    raise ValueError("Key lacks permission to list models")
+                response.raise_for_status()
+                payload = response.json()
+                if isinstance(payload, dict) and isinstance(payload.get("data"), list):
+                    return True
+        except (httpx.HTTPError, json.JSONDecodeError, UnicodeDecodeError):
+            pass
+        raise ProviderError("Provider validation unavailable. Try again later.")
+
     def stream(
         self, run: Run, messages: tuple[Message, ...], secret: str
     ) -> Generator[str]:

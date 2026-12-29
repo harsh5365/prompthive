@@ -10,6 +10,7 @@ from pydantic import TypeAdapter
 from app.modules.access import current_account, require_user
 from app.modules.access.entities import Account
 from app.modules.execution.entities import Run
+from app.modules.execution.errors import ProviderError
 from app.modules.execution.schemas import Submission
 from app.modules.execution.services.run_service import RunService
 from app.modules.execution.settings import Settings
@@ -60,6 +61,16 @@ def save_key(
         runs.change_key(user.subject, provider, x_provider_key)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/keys/{provider}/validate", status_code=204)
+def validate_key(provider: str, user: User, runs: Execution) -> None:
+    try:
+        runs.validate_key(user.subject, provider)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except ProviderError as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 @router.delete("/keys/{provider}", status_code=204)

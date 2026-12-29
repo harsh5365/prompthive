@@ -125,6 +125,21 @@ class RunService:
     def keys(self, actor: UUID) -> dict[str, str]:
         return self.runs.keys(actor)
 
+    def validate_key(self, actor: UUID, provider: str) -> None:
+        if provider not in {"openai", "anthropic"}:
+            raise ValueError("Key validation unavailable for this provider")
+        if not self.cipher:
+            raise ValueError("Personal key execution is disabled")
+        encrypted = self.runs.credential(actor, provider)
+        if encrypted is None:
+            raise ValueError("Save a personal key first")
+        try:
+            secret = self.cipher.decrypt(encrypted).decode()
+        except InvalidToken:
+            raise ValueError("Cannot read saved key. Replace it.") from None
+        if not self.provider.validate_key(provider, secret):
+            raise ValueError("Provider rejected the saved key")
+
     def change_key(self, actor: UUID, provider: str, secret: str | None) -> None:
         if provider not in MODELS or provider == "ollama":
             raise ValueError("Unsupported provider")

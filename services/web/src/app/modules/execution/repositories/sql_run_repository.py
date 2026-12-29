@@ -118,6 +118,16 @@ class SQLRunRepository:
             )
             return {provider: "••••" + suffix for provider, suffix in rows}
 
+    def credential(self, actor: UUID, provider: str) -> bytes | None:
+        with self.engine.connect() as db:
+            return db.scalar(
+                text(
+                    "SELECT credential FROM execution.provider_key "
+                    "WHERE actor=:actor AND provider=:provider"
+                ),
+                {"actor": actor, "provider": provider},
+            )
+
     def change_key(
         self, actor: UUID, provider: str, encrypted: bytes | None, suffix: str
     ) -> None:

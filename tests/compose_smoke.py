@@ -33,6 +33,7 @@ assert script, "Keycloak did not load the theme preference script"
 assert "prompthive-theme=" in send(signup, urljoin(issuer, html.unescape(script[1])))
 assert 'name="password-confirm"' in registration and 'name="email"' in registration
 send(client, api + "/prompts/mine", status=401)
+send(client, api + "/runs/keys/openai/validate", method="POST", status=401)
 send(client, api + "/prompts/mine", headers={"Authorization": "Bearer invalid"}, status=401)
 user, admin = token("user"), token("admin")
 account = json.loads(send(client, api + "/me", headers=user))

@@ -6,6 +6,8 @@ from app.modules.prompts import Message
 
 
 class Provider(Protocol):
+    def validate_key(self, provider: str, secret: str) -> bool: ...
+
     def stream(
         self, run: Run, messages: tuple[Message, ...], secret: str
     ) -> Generator[str]: ...

@@ -1,10 +1,10 @@
 # PromptHive project status
 
-[Product requirements](requirements.md) · [Local setup](README.md) · Reviewed 2026-12-26
+[Product requirements](requirements.md) · [Local setup](README.md) · Reviewed 2026-12-29
 
-**23 of 42 confirmed requirements meet their acceptance checks (54.8%).** All five architecture checks passed. Each requirement has equal weight. Partial implementations and developer tools do not increase the count.
+**25 of 42 confirmed requirements meet their acceptance checks (59.5%).** All five architecture checks passed. Each requirement has equal weight. Partial implementations and developer tools do not increase the count.
 
-**Sharing and revocation are implemented.** In the [demo](requirements.md#first-end-to-end-demonstration), Alice can publish a versioned template. Bob can browse Explore, compare revisions, fork and run a saved version locally. Making the original private revokes access while preserving Bob’s fork. The full walkthrough still needs funded provider runs, delivery and run reporting.
+**Sharing and revocation are implemented.** In the [demo](requirements.md#first-end-to-end-demonstration), Alice can publish a versioned template. Bob can browse Explore, compare revisions, fork and run a saved version locally. Making the original private revokes access while preserving Bob’s fork. The full walkthrough still needs a live paid provider run, delivery and run reporting.
 
 ## Available for testing
 
@@ -42,8 +42,8 @@
 | [Access](docs/status/access.md) | 4/4 | Keycloak roles, owner controls, independent forks, local run permissions and immediate revocation verified. Admin checks cover analytics, curation, grants and model settings. |
 | [Prompts](docs/status/prompts.md) | 4/4 | Verified templates, two collections following restore, local runs on a previous revision, independent forks, stars, bookmarks and reports. |
 | [Discovery](docs/status/discovery.md) | 3/3 | Hybrid search, creator and collection visibility, category browsing and five public rankings verified. |
-| [Execution](docs/status/execution.md) | 3/4 | The editor passed isolated Chrome checks. RUN-02 remains open for verification through the authenticated worker stack. [Execution tests](services/web/tests/test_execution.py) verify settlement and duplicate-charge prevention using simulated providers. |
-| [Credits and keys](docs/status/credits-and-keys.md) | 3/4 | Verified signup allocations, grants, wallet history, monthly or lifetime caps and platform settlement are implemented. Dedicated personal key validation remains open. |
+| [Execution](docs/status/execution.md) | 4/4 | Verified real local Qwen streaming and [simulated funded runs](tests/funded_smoke.sh) through Keycloak and Celery. Chrome verified cancellation, refunds and background history. |
+| [Credits and keys](docs/status/credits-and-keys.md) | 4/4 | Verified allocations, grants, wallet history, caps and settlement. [Execution tests](services/web/tests/test_execution.py) cover saved OpenAI and Anthropic key validation with simulated providers. |
 | [Delivery](docs/status/delivery.md) | 0/2 | No delivery jobs. |
 | [Analytics](docs/status/analytics.md) | 0/7 | Prompt activity and indexing events feed initial dashboards. |
 | [Events](docs/status/analytics/events.md) | 0/3 | Prompt and indexing ingestion works. Other producers and facts remain. |
@@ -61,7 +61,7 @@ The [prompt API tests](services/web/tests/test_prompts.py) cover privacy, versio
 ## Suggested build order
 
 1. **Verify sharing and revisions in the browser.** Have Alice save a private template, share it and revise it. Confirm Bob can compare versions but cannot edit. Repeat the API revocation scenario through the browser.
-2. **Run and deliver.** Verify a funded provider run and connect email to saved runs. Verify admin limits and simulate a failed email to check for duplicate delivery.
+2. **Run and deliver.** Verify a live paid provider run and connect email to saved runs. Verify admin limits and simulate a failed email to check for duplicate delivery.
 3. **Verify reporting.** Complete dashboard metrics and run the full Alice and Bob demo. Check creator and runner attribution and direct access denial.
 
 ## Updating progress

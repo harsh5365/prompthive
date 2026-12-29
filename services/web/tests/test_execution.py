@@ -284,6 +284,48 @@ class ExecutionTests(unittest.TestCase):
         )
         self.send.assert_not_called()
 
+    def test_validate_saved_keys(self) -> None:
+        for provider in ("openai", "anthropic"):
+            path = f"/runs/keys/{provider}"
+            secret = f"example-{provider}-secret"
+            self.client.put(path, headers={"X-Provider-Key": secret}).raise_for_status()
+            self.send.return_value = httpx.Response(200, json={"data": []})
+            response = self.client.post(path + "/validate")
+            self.assertEqual(response.status_code, 204)
+            request = self.send.call_args.args[0]
+            self.assertEqual(request.method, "GET")
+            self.assertEqual(request.url.host, f"api.{provider}.com")
+            self.assertEqual(request.url.path, "/v1/models")
+            self.assertNotIn(secret, str(request.url))
+            if provider == "openai":
+                self.assertEqual(request.headers["Authorization"], f"Bearer {secret}")
+            else:
+                self.assertEqual(request.headers["x-api-key"], secret)
+                self.assertEqual(request.headers["anthropic-version"], "2023-06-01")
+        self.assertEqual(self.client.get("/runs").json(), [])
+        self.assertEqual(self.client.get("/credits").json()["entries"], [])
+
+    def test_key_validation_failures(self) -> None:
+        path = "/runs/keys/openai/validate"
+        queued = self.queue()
+        self.actor = Account("issuer", self.owner, True)
+        self.assertEqual(self.client.post(path).status_code, 422)
+        self.actor = self.runner
+        self.assertEqual(self.client.post("/runs/keys/ollama/validate").status_code, 422)
+        self.send.assert_not_called()
+        secret = "example-secret-key"
+        for code, expected in [(401, 422), (403, 422), (429, 503), (500, 503), (200, 503)]:
+            self.send.return_value = httpx.Response(code, text=secret)
+            response = self.client.post(path)
+            self.assertEqual(response.status_code, expected)
+            self.assertNotIn(secret, response.text)
+        self.send.side_effect = httpx.ReadTimeout(secret)
+        response = self.client.post(path)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn(secret, response.text)
+        self.assertEqual(self.client.get(f"/runs/{queued}").json()["status"], "queued")
+        self.assertEqual(self.client.get("/runs/settings").json()["keys"], {"openai": "••••-key"})
+
     def test_key_lifecycle(self) -> None:
         path = "/runs/keys/openai"
         secret = "example-secret-key"

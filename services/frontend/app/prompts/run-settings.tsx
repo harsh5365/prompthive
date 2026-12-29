@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { ChevronDown, KeyRound, Monitor } from "lucide-react";
-import { updateProviderKey } from "./run-actions";
+import { updateProviderKey, validateProviderKey } from "./run-actions";
 import { catalogLabel, providerNames } from "./run-fields";
 import type { Options } from "./run-types";
 
@@ -30,7 +30,7 @@ function ProviderKey({ provider, options }: { provider: string; options: Options
     notify("");
     start(async () => {
       const ok = await updateProviderKey(provider, value).catch(() => false);
-      notify(ok ? (value ? "Key saved. The provider will verify it on your next run." : "Key removed.") :
+      notify(ok ? (value ? "Key saved." : "Key removed.") :
         "Unable to update the key. Check the key format and server configuration.");
     });
   }
@@ -64,13 +64,20 @@ function ProviderKey({ provider, options }: { provider: string; options: Options
           </button>
         </form>}
         {mask && <div className="version-actions">
+          {!confirm && (provider === "openai" || provider === "anthropic") &&
+            <button type="button" className="secondary" disabled={pending} onClick={() => {
+              notify("");
+              start(async () => {
+                notify(await validateProviderKey(provider).catch(() => "Unable to validate the saved key. Try again later."));
+              });
+            }}>Validate saved key</button>}
           {confirm ? <>
             <button className="secondary" disabled={pending} onClick={() => change(null)}>Confirm removal</button>
             <button className="quiet" onClick={() => setConfirm(false)}>Keep key</button>
           </> : <button className="quiet" disabled={pending} onClick={() => setConfirm(true)}>Remove key</button>}
         </div>}
         {secret && !/^[!-~]{12,1024}$/.test(secret.trim()) && <small>Use at least 12 printable ASCII characters without spaces.</small>}
-        <small role="status">{pending ? "Updating…" : notice}</small>
+        <small role="status">{pending ? "Working…" : notice}</small>
       </div>
     </div>
   </div>;

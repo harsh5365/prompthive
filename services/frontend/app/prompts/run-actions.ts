@@ -15,6 +15,16 @@ export async function updateProviderKey(provider: string, key: string | null): P
   return result.ok;
 }
 
+export async function validateProviderKey(provider: string): Promise<string> {
+  if (provider !== "openai" && provider !== "anthropic") return "Unsupported provider.";
+  const result = await request(`/runs/keys/${provider}/validate`, {
+    method: "POST", signal: AbortSignal.timeout(12000),
+  });
+  if (result.ok) return "Key accepted. Model access and available funds may vary.";
+  const error: { detail?: string } = await result.json();
+  return error.detail ?? "Unable to validate the saved key.";
+}
+
 export async function savePreferences(prompt: string, settings: Settings): Promise<boolean> {
   if (!uuid.test(prompt)) return false;
   const result = await request("/runs/settings?prompt=" + prompt, {

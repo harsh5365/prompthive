@@ -1,0 +1,29 @@
+# Use only with a fresh Compose project. See tests/funded_smoke.sh.
+services:
+  postgres:
+    ports: !reset []
+  keycloak:
+    ports: !reset []
+  frontend:
+    ports: !reset []
+  web:
+    ports: !reset []
+    environment: &fixture
+      PLATFORM_OPENAI_API_KEY: smoke-only
+      PLATFORM_ANTHROPIC_API_KEY: ""
+    volumes:
+      - ./tests:/tests:ro
+    command: sh -c "ai-demo db upgrade && exec python /tests/funded_provider.py web"
+  workers:
+    depends_on: !override
+      web:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment: *fixture
+    volumes:
+      - ./tests:/tests:ro
+    command: python /tests/funded_provider.py worker
+  smoke:
+    environment:
+      FUNDED_FIXTURE: "1"
