@@ -3,7 +3,7 @@
 import json
 import os
 from decimal import Decimal
-from time import monotonic
+from time import monotonic, sleep
 from uuid import uuid4
 
 from compose_client import api, browser, login, send, site, token
@@ -48,6 +48,8 @@ for stop in (False, True):
     quote = call("/runs/estimate", body)
     key = call("/runs", body, status=202)["id"]
     path = "/runs/" + key
+    emails = path + "/emails"
+    call(emails, {"format": "link"}, status=202)
     deadline = monotonic() + 45
     partial = False
     with client.open("http://frontend:3000/prompts" + path, timeout=15) as stream:
@@ -72,3 +74,56 @@ for stop in (False, True):
     assert Decimal(wallet["reserved"]) == 0
     assert Decimal(wallet["balance"]) == (976 if stop else 988)
     print(run["status"], "charged", run["charged_credits"], "refunded", run["refunded_credits"])
+    if stop:
+        for _ in range(20):
+            if call(emails)[0]["status"] == "cancelled":
+                break
+            sleep(1)
+        assert call(emails)[0]["status"] == "cancelled"
+        continue
+
+    other = "demo-admin@example.invalid"
+    for recipient in (None, other):
+        for mode in ("response", "link"):
+            payload = dict(format=mode, recipient=recipient)
+            one = call(emails, payload, status=202)
+            assert call(emails, payload, status=202) == one
+    call(emails, {"format": "link"}, headers=admin, status=404)
+    call(emails, {"format": "response", "recipient": "a@b.com\r\nBcc:x@y.com"}, status=422)
+    assert call(emails, headers=admin) == []
+    for _ in range(50):
+        rows = call(emails)
+        if all(item["status"] == "sent" for item in rows):
+            break
+        sleep(1)
+    assert len(rows) == 4 and all(item["status"] == "sent" for item in rows), rows
+    assert sorted(item["attempts"] for item in rows) == [1, 1, 1, 2], rows
+    for item in rows:
+        link = "/emails/" + item["id"]
+        call(link + "/retry", method="POST", status=404)
+        reader, stranger = (admin, user) if item["recipient"] == other else (user, admin)
+        call(link + "/result", headers=stranger, status=404)
+        if item["format"] == "link":
+            assert call(link + "/result", headers=reader) == {"output": "First last"}
+        else:
+            call(link + "/result", headers=reader, status=404)
+    assert call(path) == run and call("/credits") == wallet
+    print("All four delivery combinations passed with one SMTP retry and unchanged charge")
+
+mailbox = "http://mailpit:8025/api/v1/"
+messages = json.loads(send(client, mailbox + "messages"))
+assert messages["total"] == 4
+received = set()
+for message in messages["messages"]:
+    data = json.loads(send(client, mailbox + "message/" + message["ID"]))
+    address = data["To"][0]["Address"]
+    body = data["Text"].strip()
+    if body == "First last":
+        received.add((address, "response"))
+    else:
+        link = next(item for item in rows if item["format"] == "link" and item["recipient"] == address)
+        assert body.endswith(site + "/prompts/results/" + link["id"])
+        assert "First last" not in body
+        received.add((address, "link"))
+assert received == {(item["recipient"], item["format"]) for item in rows}
+print("Mailpit captured exactly four messages, including both recipient-specific links")

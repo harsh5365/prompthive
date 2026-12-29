@@ -74,6 +74,18 @@ The maintenance worker refreshes the model list on startup and daily at 02:00 UT
 
 Each successful, nonempty listing replaces that provider’s list in PostgreSQL. Failed checks keep the previous list or the built-in defaults. Run settings shows the source and date of the last successful check. Access and supported parameters can vary by account and model. Models without a configured price support personal keys and show an unavailable estimate.
 
+### Email results
+
+Open **Email result** on a live or background run, or expand a saved entry under **Run history**. Choose your verified account email or another address, then choose a private link or the full response. Select **Queue email** once for each recipient. Only completed runs send mail.
+
+Compose captures mail in [Mailpit](http://127.0.0.1:8025) by default. This local inbox is shared and has no login. Use test data. Messages stay in the inbox until removed, even if you delete the run. Full responses include any generated thinking text.
+
+A private link opens only for a signed-in account with the recipient's verified email. It shows only the generated text. Run deletion, expiry or loss of prompt access blocks the link. The demo accounts use `demo-user@example.invalid` and `demo-admin@example.invalid`.
+
+The delivery panel shows attempt counts and status. **Retry email** resends a failed delivery without repeating generation. An unknown status means the SMTP server may already have accepted the message. Check the inbox before taking further action.
+
+Run `tests/funded_smoke.sh` to verify background processing, simulated provider charges, SMTP retries and all four recipient and format combinations in disposable containers. See the [API guide](services/web/README.md#email-delivery) for deployment settings.
+
 ### Platform credits
 
 The [wallet](http://127.0.0.1:3000/prompts?view=credits) shows your available balance, active reservations and credit history. A platform run reserves credits before it queues. Settlement returns unused credits once, including after cancellation. Personal keys and local models bypass the wallet.
@@ -84,8 +96,6 @@ The [wallet](http://127.0.0.1:3000/prompts?view=credits) shows your available ba
 4. In a saved prompt, select an eligible model and **Platform credits**. The editor shows the reservation before you run. A zero rate or cap blocks new platform reservations. Existing reservations keep their original conversion rate.
 
 The spending cap covers estimated reservations and settled usage within the application. Actual provider invoices can differ. Configure provider-side limits separately.
-
-Run `tests/funded_smoke.sh` from the repository root to verify authentication, saved-key validation, streaming, cancellation and credit settlement. It builds a disposable Compose project with a simulated OpenAI transport, uses no paid credentials and removes its test volumes on exit.
 
 After seeding sample prompts, verify a local run with `docker compose run --rm smoke python /tests/execution_smoke.py`. The check runs a private sample with demo-user's local settings and deletes its run record. The [API guide](services/web/README.md#administration) covers admin controls and access tests.
 
@@ -103,7 +113,7 @@ Elasticsearch runs as a single node with authentication disabled for local devel
 
 - `execution` runs saved prompts.
 - `indexing` summarizes and indexes prompts.
-- `maintenance` handles the outbox relay, cleanup, analytics and the reserved email queue.
+- `maintenance` handles the outbox relay, cleanup, analytics and the email queue.
 
 Admins can open [Queues](http://127.0.0.1:3000/admin?view=queues) in the admin panel. The view checks worker replies and Redis queue depths every 15 seconds by default. Choose manual refresh or a 5, 15, 30 or 60 second interval. Pause a queue to stop new deliveries while active work finishes. Resume restores consumption. Pauses reset when workers restart. Pausing maintenance delays dispatch across queues and periodic jobs can accumulate. A missing worker cannot receive commands. Waiting counts broker messages, excluding work still in PostgreSQL. Success and failure counters track Celery attempts since monitoring began or Redis was cleared. A task may handle a provider error successfully, so check run history for individual model outcomes.
 

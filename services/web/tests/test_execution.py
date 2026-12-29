@@ -17,6 +17,8 @@ from app.app import create_app
 from app.database import create_database
 from app.modules.access import require_user
 from app.modules.access.entities import Account
+from app.modules.delivery.repositories.sql_delivery_repository import SQLDeliveryRepository
+from app.modules.delivery.services.delivery_service import deliver
 from app.modules.execution.repositories.charges import reserve
 from app.modules.execution.repositories.http_provider import HTTPProvider
 from app.modules.execution.repositories.sql_run_repository import SQLRunRepository
@@ -73,6 +75,10 @@ class ExecutionTests(unittest.TestCase):
         )
         app = create_app({"DATABASE_URL": url})
         app.state.execution = self.service
+        self.emails = SQLDeliveryRepository(scoped)
+        app.state.delivery.repository = self.emails
+        app.state.delivery.directory = Mock()
+        app.state.delivery.directory.verified_email.return_value = "owner@example.invalid"
         app.state.credits.repository.engine = scoped
         app.state.admin.repository.engine = scoped
         app.dependency_overrides[require_user] = lambda: self.actor
@@ -649,6 +655,55 @@ class ExecutionTests(unittest.TestCase):
         self.service.process(self.queue())
         self.assertEqual(self.send.call_count, 2)
         self.assertEqual(self.balance(), 988)
+
+    def test_independent_email_retries_and_revocation(self) -> None:
+        self.platform()
+        key = self.funded_run()
+        path = f"/runs/{key}/emails"
+        payload = {"format": "link"}
+        delivery = UUID(self.client.post(path, json=payload).raise_for_status().json()["id"])
+        mailer = Mock()
+        mailer.send.side_effect = ["failed", "sent", "unknown"]
+
+        def process(identifier: UUID) -> None:
+            deliver(self.emails, mailer, "https://example.invalid", identifier)
+
+        process(delivery)
+        mailer.send.assert_not_called()
+        self.send.return_value = httpx.Response(200, text=(
+            'data: {"choices":[{"delta":{"content":"answer"}}],'
+            '"usage":{"prompt_tokens":10,"completion_tokens":5}}\n\ndata: [DONE]\n\n'
+        ))
+        self.service.process(key)
+        process(delivery)
+        retry = f"/emails/{delivery}/retry"
+        result = f"/emails/{delivery}/result"
+        self.assertEqual(self.client.get(result).status_code, 404)
+        self.actor = Account("issuer", self.owner, True)
+        self.assertEqual(self.client.post(retry).status_code, 404)
+        self.actor = self.runner
+        self.assertEqual(self.client.post(retry).status_code, 202)
+        self.assertEqual(self.client.post(retry).status_code, 404)
+        process(delivery)
+        process(delivery)
+        self.assertEqual(mailer.send.call_count, 2)
+        self.assertEqual(self.client.get(result).json(), {"output": "answer"})
+        self.assertEqual(self.client.post(retry).status_code, 404)
+        other = UUID(self.client.post(path, json={"format": "response"}).json()["id"])
+        process(other)
+        process(other)
+        self.assertEqual(self.client.post(f"/emails/{other}/retry").status_code, 404)
+        self.assertEqual(mailer.send.call_count, 3)
+        self.assertEqual(self.balance(), 988)
+        self.assertEqual(self.send.call_count, 1)
+        self.assertEqual(self.service.get(self.runner.subject, key).status, "completed")
+        self.save("Private", False)
+        self.assertEqual(self.client.get(result).status_code, 404)
+        self.assertEqual(self.client.get(path).json(), [])
+        self.client.delete(f"/runs/{key}").raise_for_status()
+        self.assertFalse(self.db.scalar(text(
+            "SELECT EXISTS(SELECT FROM delivery.email WHERE run_id=:id)"
+        ), {"id": key}))
 
     def test_competing_reservations(self) -> None:
         engine = self.db.engine

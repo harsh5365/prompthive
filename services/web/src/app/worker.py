@@ -11,6 +11,9 @@ from app.modules.queues import record_result
 from app.app import execution_service
 from app.database import create_database
 from app.modules.analytics import jobs as analytics
+from app.modules.delivery.repositories.smtp_mailer import SMTPMailer
+from app.modules.delivery.repositories.sql_delivery_repository import SQLDeliveryRepository
+from app.modules.delivery.services.delivery_service import deliver
 from app.modules.execution.repositories.http_model_directory import HTTPModelDirectory
 from app.modules.execution.services.catalog import refresh_models
 from app.modules.execution.repositories.sql_run_repository import SQLRunRepository
@@ -32,6 +35,19 @@ def relay_runs() -> None:
     retention = max(1, int(os.getenv("RUN_RETENTION_DAYS", "30")))
     for run_id in SQLRunRepository(engine).pending(retention):
         app.send_task("execution.process", args=[str(run_id)])
+    for key in SQLDeliveryRepository(engine).pending():
+        app.send_task("email.process", args=[str(key)])
+
+
+@app.task(name="email.process")
+def send_email(key: str) -> None:
+    mailer = SMTPMailer(
+        os.getenv("SMTP_HOST", "mailpit"), int(os.getenv("SMTP_PORT", "1025")),
+        os.getenv("SMTP_FROM", "results@prompthive.invalid"),
+        os.getenv("SMTP_USERNAME", ""), os.getenv("SMTP_PASSWORD", ""),
+    )
+    deliver(SQLDeliveryRepository(engine), mailer,
+            os.getenv("APP_URL", "http://127.0.0.1:3000"), UUID(key))
 
 
 @app.task(name="indexing.process")

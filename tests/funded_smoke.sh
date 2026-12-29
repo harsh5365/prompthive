@@ -11,3 +11,5 @@ stack() {
 trap 'stack down --volumes' EXIT
 stack up -d --build --wait frontend workers scheduler
 stack run --rm smoke python /tests/funded_smoke.py
+test "$(stack exec -T workers sh -c 'wc -l < /tmp/provider-calls')" -eq 2
+echo "Verified one provider call per run across completion, email retry and cancellation"

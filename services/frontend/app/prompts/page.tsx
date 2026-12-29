@@ -45,7 +45,7 @@ export default async function Prompts({ searchParams }: PageProps<"/prompts">) {
       content = (
         <Editor
           key={`${id}-${history[0]?.version}`}
-          options={options}
+          options={{ ...options, localMailbox: (process.env.SMTP_HOST || "mailpit") === "mailpit" }}
           history={history}
           state={state}
           collections={names}

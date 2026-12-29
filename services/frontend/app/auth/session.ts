@@ -23,7 +23,7 @@ oidc.enableNonRepudiationChecks(client);
 client.timeout = 5;
 
 type Values = {
-  login: { pkceCodeVerifier: string; expectedState: string; expectedNonce: string };
+  login: { result?: string; pkceCodeVerifier: string; expectedState: string; expectedNonce: string };
   session: Session;
 };
 

@@ -2,7 +2,9 @@
 
 from collections.abc import Iterator
 import json
+import smtplib
 import sys
+from pathlib import Path
 from time import sleep
 
 import httpx
@@ -23,6 +25,8 @@ def chunks() -> Iterator[bytes]:
 def respond(request: httpx.Request) -> httpx.Response:
     if request.method == "GET" and request.url.path == "/v1/models":
         return httpx.Response(200, json={"data": []})
+    with Path("/tmp/provider-calls").open("a") as calls:
+        calls.write("run\n")
     assert request.headers["Authorization"] == "Bearer smoke-only"
     assert json.loads(request.content)["messages"][-1]["content"] == "Hello Alice"
     return httpx.Response(200, content=chunks())
@@ -38,4 +42,12 @@ if sys.argv[1] == "web":
 else:
     from app.worker import app
 
-    app.worker_main(["worker", "--pool=solo", "-Q", "execution,maintenance"])
+    # Inject one definite rejection before handing any message to the local sink.
+    send_message = smtplib.SMTP.send_message
+
+    def reject_once(client: smtplib.SMTP, *args, **kwargs) -> None:
+        smtplib.SMTP.send_message = send_message
+        raise smtplib.SMTPDataError(451, b"Temporary failure")
+
+    smtplib.SMTP.send_message = reject_once
+    app.worker_main(["worker", "--pool=solo", "-Q", "execution,maintenance,email"])

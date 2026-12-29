@@ -8,6 +8,7 @@ export type Settings = {
 };
 
 export type Options = {
+  localMailbox?: boolean;
   keys: Record<string, string>;
   key_storage: boolean;
   balance: number;

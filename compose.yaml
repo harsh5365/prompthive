@@ -55,6 +55,13 @@ services:
       timeout: 5s
       retries: 12
 
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: "100"
+
   workers:
     init: true
     stop_grace_period: 1m
@@ -72,10 +79,18 @@ services:
       CATALOG_GEMINI_API_KEY: ${CATALOG_GEMINI_API_KEY:-}
       CATALOG_DEEPSEEK_API_KEY: ${CATALOG_DEEPSEEK_API_KEY:-}
       CATALOG_ZAI_API_KEY: ${CATALOG_ZAI_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-results@prompthive.invalid}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      APP_URL: ${APP_URL:-http://127.0.0.1:3000}
       RUN_RETENTION_DAYS: ${RUN_RETENTION_DAYS:-30}
     command: bash /workers.sh
     depends_on:
       <<: *dependencies
+      mailpit:
+        condition: service_started
       elasticsearch:
         condition: service_healthy
       models:
@@ -145,6 +160,7 @@ services:
       - flower_socket:/run/flower:ro
     build: ./services/frontend
     environment:
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
       SESSION_REDIS_SOCKET: /run/sessions/redis.sock
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       API_URL: http://web:8000

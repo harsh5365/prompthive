@@ -21,5 +21,5 @@ export async function GET(request: Request) {
     console.warn("Keycloak sign-in failed", error instanceof Error ? error.name : "Unknown error");
     redirect("/?login=failed");
   }
-  redirect("/");
+  redirect(checks.result ? "/prompts/results/" + checks.result : "/");
 }

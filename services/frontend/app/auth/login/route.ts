@@ -13,7 +13,9 @@ export async function GET(request: NextRequest) {
   const pkceCodeVerifier = oidc.randomPKCECodeVerifier();
   const expectedState = oidc.randomState();
   const expectedNonce = oidc.randomNonce();
-  await save("login", { pkceCodeVerifier, expectedState, expectedNonce }, 300);
+  const id = request.nextUrl.searchParams.get("result");
+  const result = id && /^[a-f0-9-]{36}$/.test(id) ? id : undefined;
+  await save("login", { result, pkceCodeVerifier, expectedState, expectedNonce }, 300);
   redirect(oidc.buildAuthorizationUrl(client, {
     redirect_uri: callback,
     scope: "openid profile",

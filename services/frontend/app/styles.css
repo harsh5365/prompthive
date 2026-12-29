@@ -411,3 +411,10 @@ body:has(.run-history[open]) { overflow: hidden; }
 .run-thinking button { color: var(--accent); padding-inline: 0; }
 .run-thinking small { display: block; }
 .run-thinking pre { padding: 0 0 12px; margin-top: 0; color: var(--quiet); }
+
+.email-result { margin-block: 12px; overflow-wrap: anywhere; }
+.email-result summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.email-result form, .email-result label { display: grid; gap: 8px; min-width: 0; }
+.email-result form, .email-result .run-cost { margin-top: 12px; }
+.email-result :is(select, input) { width: 100%; min-width: 0; }
+.shared-response { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }

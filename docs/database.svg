@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1644 1340" width="1644" height="1340" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1644 1640" width="1644" height="1640" role="img" aria-labelledby="title desc">
 <title id="title">PromptHive PostgreSQL entity relationships</title>
-<desc id="desc">Each prompt has versions. Runs, reports and outbox entries reference a specific version. A run may have a charge against a credit balance.</desc>
+<desc id="desc">Each prompt has versions. Runs, reports and outbox entries reference a specific version. A run may have a charge against a credit balance and many result emails.</desc>
 <style>
 text { font: 15px Arial,sans-serif; fill:#182d43 }
 .heading { font-weight:bold; font-size:30px }
@@ -11,7 +11,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 .edge { fill:none; stroke:#456078; stroke-width:2 }
 .logical { stroke:#9d5317; stroke-dasharray:6 4 }
 </style>
-<rect width="1644" height="1340" fill="#f3f6fa"/>
+<rect width="1644" height="1640" fill="#f3f6fa"/>
 <text x="40" y="48" class="heading">PromptHive   /   PostgreSQL</text>
 <text x="40" y="83" class="">PK   Primary key       FK   Foreign key       1   Exactly one       *   Zero or more       ?   Zero or one</text>
 <text x="40" y="114" class="">Repeated PK labels form one key. Version references use (prompt_id, version). Account identifiers come from Keycloak.</text>
@@ -366,4 +366,24 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="1344" y="1114" class="label">Archive</text>
 <text x="1344" y="1144" class="">Retired tasks have no links</text>
 <text x="1344" y="1167" class="">to active tables.</text>
+<path class="edge" d="M1278 582H1312V1425H1278"/>
+<text x="1285" y="575" class="label">1</text>
+<text x="1285" y="1418" class="label">*</text>
+<g id="delivery.email" transform="translate(1018 1348)">
+<rect width="260" height="271" rx="8" fill="white" stroke="#c5d3df"/>
+<path fill="#5b4596" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">delivery.email</text>
+<text x="13" y="55" class="key">PK</text><text x="46" y="55">id</text><text x="247" y="55" class="type">uuid</text>
+<text x="13" y="79" class="key">FK</text><text x="46" y="79">run_id</text><text x="247" y="79" class="type">uuid</text>
+<text x="13" y="103" class="key"></text><text x="46" y="103">recipient</text><text x="247" y="103" class="type">varchar(254)</text>
+<text x="13" y="127" class="key"></text><text x="46" y="127">format</text><text x="247" y="127" class="type">text</text>
+<text x="13" y="151" class="key"></text><text x="46" y="151">status</text><text x="247" y="151" class="type">text</text>
+<text x="13" y="175" class="key"></text><text x="46" y="175">attempts</text><text x="247" y="175" class="type">integer</text>
+<text x="13" y="199" class="key"></text><text x="46" y="199">created_at</text><text x="247" y="199" class="type">timestamptz</text>
+<text x="13" y="223" class="key"></text><text x="46" y="223">next_attempt</text><text x="247" y="223" class="type">timestamptz</text>
+<text x="13" y="247" class="key"></text><text x="46" y="247">updated_at</text><text x="247" y="247" class="type">timestamptz</text>
+</g>
+<text x="40" y="1400" class="label">Result emails</text>
+<text x="40" y="1430">Each run has at most one email per recipient and format. Deleting the run removes its delivery records.</text>
+<text x="40" y="1458">Retries reuse the same delivery ID. Email delivery never creates a second run or charge.</text>
 </svg>

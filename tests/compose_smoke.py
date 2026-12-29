@@ -35,6 +35,10 @@ assert 'name="password-confirm"' in registration and 'name="email"' in registrat
 send(client, api + "/prompts/mine", status=401)
 send(client, api + "/runs/keys/openai/validate", method="POST", status=401)
 send(client, api + "/prompts/mine", headers={"Authorization": "Bearer invalid"}, status=401)
+send(client, api + f"/runs/{uuid4()}/emails", status=401)
+send(client, api + f"/emails/{uuid4()}/result", status=401)
+send(client, api + f"/emails/{uuid4()}/retry", method="POST", status=401)
+assert json.loads(send(client, "http://mailpit:8025/api/v1/messages"))["total"] >= 0
 user, admin = token("user"), token("admin")
 account = json.loads(send(client, api + "/me", headers=user))
 assert not account["admin"]

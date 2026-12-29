@@ -73,6 +73,14 @@ The platform reserves input bytes plus formatting overhead and the maximum outpu
 
 The scheduler and the `workers` container relay queued IDs and purge finished runs after `RUN_RETENTION_DAYS` (default 30, minimum 1). Redelivery cannot reclaim a started run. A five-minute stale heartbeat marks it failed. Only connection establishment failures and explicit rate limits can retry, with at most three attempts total.
 
+### Email delivery
+
+- `POST /runs/{run}/emails` accepts `{"format":"link"}` for the runner's verified account address. Add `"recipient":"reader@example.invalid"` for another address. Use `"format":"response"` for all generated text. A 202 returns the delivery ID. Queued and running jobs wait for successful completion.
+- `GET /runs/{run}/emails` lists the runner's deliveries. Requests with the same run, normalized address and format reuse an ID. The provisional cap is ten distinct deliveries per run.
+- `POST /emails/{id}/retry` requeues a definite failure. The worker automatically retries temporary failures after 10 and 20 seconds. Manual retries stop at five attempts total. A lost acknowledgement or stale sending state becomes `unknown` and requires investigation. A sent status means the SMTP server accepted the message.
+- `GET /emails/{id}/result` returns only `output` for a sent link. The API looks up the recipient's current verified account email through the Keycloak directory. Access requires the original runner to retain prompt access. Deleting or expiring a run also deletes its delivery records.
+- PostgreSQL owns the delivery state. The Celery email queue carries only delivery IDs. Mailpit captures development messages at `http://127.0.0.1:8025`. To use an external relay, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USERNAME`, `SMTP_PASSWORD` and the public `APP_URL` privately. External hosts require STARTTLS. Keep the frontend and worker SMTP host settings consistent. Review OPEN-03 before enabling external delivery.
+
 ### Administration
 
 The Keycloak admin role is required for all of these endpoints. An admin has the same prompt visibility as a regular user.

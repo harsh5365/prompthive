@@ -22,6 +22,9 @@ from app.modules.access.services.admin_service import AdminService
 from app.modules.credits.controller import router as credits_router
 from app.modules.credits.repositories.sql_credit_repository import SQLCreditRepository
 from app.modules.credits.services.credit_service import CreditService
+from app.modules.delivery.controller import router as delivery_router
+from app.modules.delivery.repositories.sql_delivery_repository import SQLDeliveryRepository
+from app.modules.delivery.services.delivery_service import DeliveryService
 from app.modules.execution.settings import MODELS
 from app.modules.execution.controller import router as execution_router
 from app.modules.execution.repositories.http_provider import HTTPProvider
@@ -88,9 +91,10 @@ def create_app(test_config: dict | None = None) -> FastAPI:
     )
     app.include_router(credits_router)
     app.include_router(execution_router)
-    app.state.admin = AdminService(
-        SQLAdminRepository(engine), KeycloakDirectoryRepository()
-    )
+    directory = KeycloakDirectoryRepository()
+    app.state.delivery = DeliveryService(SQLDeliveryRepository(engine), directory)
+    app.include_router(delivery_router)
+    app.state.admin = AdminService(SQLAdminRepository(engine), directory)
     app.include_router(admin_router)
     app.state.queues = QueueService(CeleryQueueRepository(celery_app))
     app.include_router(queues_router)

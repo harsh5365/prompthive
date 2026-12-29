@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Funding, RunCost, credits, useEstimate } from "./run-funding";
 import { History, Play, RefreshCw, X } from "lucide-react";
 import { changeRun, history, savePreferences, submitRun } from "./run-actions";
+import EmailResult from "./email-result";
 import RunOutput from "./run-output";
 import { RunFields, valid, providerNames } from "./run-fields";
 import type { Run, Options, Settings } from "./run-types";
@@ -146,12 +147,14 @@ export default function Execution({ prompt, values, dirty, options }: Props) {
     </div>
     {latest && <small role="status">Background run · {latest.cancel_requested && !latest.finished_at ?
       "Stopping…" : latest.status}. Open Run history for details.</small>}
+    {latest && !live && <EmailResult localMailbox={options.localMailbox} key={latest.id} run={latest} />}
     {notice && <small role="status">{notice}</small>}
     {live && <button className="secondary" disabled={pending || stopping} onClick={() => change(live, "cancel")}>{stopping ? "Stopping…" : "Stop run"}</button>}
     {run && <div aria-live="polite"><strong>Version {run.version} · {stopping ? "Stopping…" : run.status}</strong>
       {stopping && <p>Waiting for the worker to save partial output and usage.</p>}
       <RunCost run={run} />
       {run.error && <p>{run.error}</p>}<RunOutput key={run.id} run={run} /></div>}
+    {run && <EmailResult localMailbox={options.localMailbox} key={run.id} run={run} />}
     <dialog className="run-history" ref={dialog} aria-labelledby="history-title"
       onClose={() => { setHistoryOpen(false); expand(""); }}>
       <header>
@@ -174,6 +177,7 @@ export default function Execution({ prompt, values, dirty, options }: Props) {
             <p>{item.settings.provider} · {item.settings.model} · limit {item.settings.max_tokens} · temperature {item.settings.temperature ?? "default"}
               {options.thinking_providers.includes(item.settings.provider) && ` · Thinking ${item.settings.thinking ? "on" : "off"}`}</p>
             <RunCost run={item} />
+            <EmailResult localMailbox={options.localMailbox} key={item.id} run={item} />
             <pre>{JSON.stringify(item.inputs, null, 2)}</pre>
             <RunOutput run={item} />
             {item.error && <p>{item.error}</p>}

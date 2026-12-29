@@ -1,10 +1,14 @@
 # Use only with a fresh Compose project. See tests/funded_smoke.sh.
 services:
+  mailpit:
+    ports: !reset []
   postgres:
     ports: !reset []
   keycloak:
     ports: !reset []
   frontend:
+    environment:
+      SMTP_HOST: mailpit
     ports: !reset []
   web:
     ports: !reset []
@@ -16,11 +20,20 @@ services:
     command: sh -c "ai-demo db upgrade && exec python /tests/funded_provider.py web"
   workers:
     depends_on: !override
+      mailpit:
+        condition: service_started
       web:
         condition: service_healthy
       redis:
         condition: service_healthy
-    environment: *fixture
+    environment:
+      <<: *fixture
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: results@prompthive.invalid
+      APP_URL: http://127.0.0.1:3000
     volumes:
       - ./tests:/tests:ro
     command: python /tests/funded_provider.py worker
