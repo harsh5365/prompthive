@@ -30,7 +30,7 @@ The old `TASKS_DATABASE_URL` environment variable remains a fallback. One Alembi
 All routes below require a Keycloak bearer token.
 
 - `POST /prompts` accepts `title` and 1–50 ordered `messages` with `role` (system, user or assistant) and `content`. Combined content including newline separators is limited to 12,000 characters. Legacy `body` becomes one user message. Optional fields are `tags` (up to 20 of 50 characters each), `note` (500 characters) and `public` (default false).
-- `GET /prompts/mine` lists the caller’s latest prompts in save order, newest first.
+- `GET /prompts/mine` returns the caller’s prompts, newest save first, with descending UUID as a tie-breaker. The JSON array defaults to 10 items. Use `limit` (1–100) and optional `q` for a case-insensitive title or tag substring. Pass the URL-encoded `X-Next-Cursor` or `X-Previous-Cursor` response header as `cursor` with the same filters. Missing headers indicate the end of that direction. Start without a cursor when changing filters.
 - `GET /prompts/{id}/versions` returns revisions newest first. Current visibility applies to the whole history.
 - `POST /prompts/{id}/versions/{version}/restore` lets the owner append a copy of a revision with current visibility.
 - `PUT /prompts/{id}` replaces the current draft with a new version. Only the owner can save. Include `public` to keep a prompt published.

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -6,6 +7,7 @@ from app.modules.prompts.discovery_item import DiscoveryItem
 from app.modules.prompts.entities import Prompt
 from app.modules.prompts.library_state import LibraryState
 from app.modules.prompts.message import Message
+from app.modules.prompts.owned_page import Position
 
 
 class PromptRepository(Protocol):
@@ -22,7 +24,9 @@ class PromptRepository(Protocol):
 
     def visible(self, actor: UUID, keys: list[UUID]) -> dict[UUID, Prompt]: ...
 
-    def owned(self, actor: UUID) -> list[Prompt]: ...
+    def owned(
+        self, actor: UUID, query: str, position: Position | None, newer: bool, limit: int
+    ) -> list[tuple[datetime, Prompt]]: ...
 
     def history(self, actor: UUID, key: UUID) -> list[Prompt]: ...
 

@@ -64,7 +64,7 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="68" y="102" class="">settings</text>
 <text x="250" y="102" class="type">jsonb</text>
 </g>
-<g id="prompts.prompt" transform="translate(366 233)"><rect width="260" height="184" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<g id="prompts.prompt" transform="translate(366 233)"><rect width="260" height="207" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
 <text x="13" y="24" class="name">prompts.prompt</text>
 <text x="10" y="56" class="key">PK</text>
 <text x="68" y="56" class="">id</text>
@@ -79,6 +79,8 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="250" y="148" class="type">timestamptz</text>
 <text x="68" y="171" class="">featured</text>
 <text x="250" y="171" class="type">boolean</text>
+<text x="68" y="194" class="">saved_at</text>
+<text x="250" y="194" class="type">timestamptz</text>
 </g>
 <g id="prompts.report" transform="translate(366 487)"><rect width="260" height="161" rx="8" fill="white" stroke="#c5d3df"/><path fill="#145a84" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
 <text x="13" y="24" class="name">prompts.report</text>

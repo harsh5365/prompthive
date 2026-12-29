@@ -5,6 +5,7 @@ from app.modules.prompts.errors import SearchUnavailable
 from app.modules.prompts.discovery_results import DiscoveryResults
 from app.modules.prompts.entities import Prompt
 from app.modules.prompts.message import Message
+from app.modules.prompts.owned_page import OwnedPage, Position
 from app.modules.prompts.repositories.prompt_repository import PromptRepository
 from app.modules.prompts.repositories.search_index import SearchIndex
 
@@ -28,8 +29,24 @@ class PromptService:
             messages = (Message("user", messages),)
         return self.repository.save(actor, key, title, messages, public, tags, note)
 
-    def owned(self, actor: UUID) -> list[Prompt]:
-        return self.repository.owned(actor)
+    def owned(
+        self, actor: UUID, query: str, position: Position | None, newer: bool, limit: int
+    ) -> OwnedPage:
+        rows = self.repository.owned(actor, query.strip(), position, newer, limit + 1)
+        more = len(rows) > limit
+        rows = rows[:limit]
+        if not rows:
+            return OwnedPage([], None, None)
+        # A backwards seek fetches the closest newer rows first.
+        if newer:
+            rows.reverse()
+        previous = more if newer else position is not None
+        following = position is not None if newer else more
+        return OwnedPage(
+            [prompt for _, prompt in rows],
+            (rows[0][0], rows[0][1].id) if previous else None,
+            (rows[-1][0], rows[-1][1].id) if following else None,
+        )
 
     def history(self, actor: UUID, key: UUID) -> list[Prompt]:
         return self.repository.history(actor, key)

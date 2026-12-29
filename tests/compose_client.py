@@ -28,7 +28,7 @@ def browser():
     return build_opener(ManualRedirects(), HTTPCookieProcessor(CookieJar()))
 
 
-def send(client, url, *, data=None, headers=None, method=None, status=200):
+def send(client, url, *, data=None, headers=None, method=None, status=200, response_headers=None):
     internal = url.replace(grafana, "http://grafana:3000").replace(site, "http://frontend:3000").replace(
         "http://127.0.0.1:8080", "http://keycloak:8080"
     )
@@ -44,6 +44,8 @@ def send(client, url, *, data=None, headers=None, method=None, status=200):
         response = error
     with response:
         assert response.status == status, (urlsplit(url).path, response.status, status)
+        if response_headers is not None:
+            response_headers.update(response.headers)
         if 300 <= status < 400:
             return response.headers["Location"]
         return response.read().decode()
@@ -78,3 +80,21 @@ def token(role):
         params, code=code, code_verifier=verifier, grant_type="authorization_code"
     ))
     return {"Authorization": "Bearer " + json.loads(result)["access_token"]}
+
+def my_prompts(client, headers):
+    """Follow My prompts cursors for checks that require the complete library."""
+    params = {}
+    items = []
+    while True:
+        response_headers = {}
+        url = api + "/prompts/mine?" + urlencode(params)
+        page = json.loads(send(client, url, headers=headers, response_headers=response_headers))
+        assert len(page) <= 10
+        items.extend(page)
+        cursor = next((value for name, value in response_headers.items()
+                       if name.lower() == "x-next-cursor"), None)
+        if not cursor:
+            assert len({item["id"] for item in items}) == len(items)
+            return items
+        assert page and cursor != params.get("cursor")
+        params["cursor"] = cursor

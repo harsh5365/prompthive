@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Files, Globe2, LockKeyhole, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Files, Globe2, LockKeyhole, Plus } from "lucide-react";
 import type { Discovery, LibraryItem } from "./types";
 
-export default function Library({ items, section, query, collections, selected, discovery, sort, category = "", creator = "" }: {
+export default function Library({ items, section, query, collections, selected, previous, next, discovery, sort, category = "", creator = "" }: {
+  previous?: string | null;
+  next?: string | null;
   discovery?: Omit<Discovery, "items">;
   sort?: string;
   category?: string;
@@ -80,12 +82,19 @@ export default function Library({ items, section, query, collections, selected, 
               href={`/prompts?view=saved&collection=${encodeURIComponent(name)}`}>{name}</a>)}
           </nav>}
         </>
+      ) : section === "mine" ? (
+        <form className="mine-filter" action="/prompts" method="get">
+          <input key={query} name="filter" type="search" placeholder="Filter by title or tag"
+            aria-label="Filter My prompts" defaultValue={query} maxLength={500} />
+          <button className="secondary" type="submit">Filter</button>
+          {query && <a href="/prompts">Clear</a>}
+        </form>
       ) : (
         <input type="search" placeholder="Filter by title or tag" aria-label={`Filter ${title}`}
           value={filter} onChange={(event) => setFilter(event.target.value)} />
       )}
       <p role="status">
-        {matches.length} {matches.length === 1 ? "prompt" : "prompts"}{query && ` for “${query}”`}
+        {matches.length} {matches.length === 1 ? "prompt" : "prompts"}{(previous || next) && " on this page"}{query && ` for “${query}”`}
       </p>
       <div className="prompt-list">
         {matches.map((item) => (
@@ -108,12 +117,19 @@ export default function Library({ items, section, query, collections, selected, 
           <div className="empty">
             <Files />
             <strong>{term || query ? "No matches" : "No prompts yet"}</strong>
-            {term || query ? "Try a different search. Other people’s private prompts are hidden." :
+            {section === "mine" && query ? "Try another title or tag, or clear the filter." :
+              term || query ? "Try a different search. Other people’s private prompts are hidden." :
               shared ? "Only public prompts appear here." :
               section === "saved" ? "Open a prompt to bookmark it or add it to a collection." : "Create your first prompt to get started."}
           </div>
         )}
       </div>
+      {(previous || next) && (
+        <nav className="mine-pages" aria-label="My prompts pages">
+          {previous && <a className="secondary" rel="prev" href={previous}><ArrowLeft /> Previous</a>}
+          {next && <a className="secondary" rel="next" href={next}>Next <ArrowRight /></a>}
+        </nav>
+      )}
     </section>
   );
 }

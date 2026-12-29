@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from compose_client import api, browser, send, token
+from compose_client import api, browser, my_prompts, send, token
 
 # Each entry supplies a title, category, system instruction and user template.
 SAMPLES = (
@@ -138,7 +138,7 @@ SAMPLES = (
 def seed(role: str) -> None:
     client = browser()
     headers = token(role)
-    owned = json.loads(send(client, api + "/prompts/mine", headers=headers))
+    owned = my_prompts(client, headers)
     titles = {prompt["title"] for prompt in owned}
     created = 0
     for title, category, system, user in SAMPLES:

@@ -1,5 +1,6 @@
 import json
 from dataclasses import asdict
+from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, Row, text
@@ -9,6 +10,7 @@ from app.modules.prompts.discovery_item import DiscoveryItem
 from app.modules.prompts.entities import Prompt
 from app.modules.prompts.library_state import LibraryState
 from app.modules.prompts.message import Message
+from app.modules.prompts.owned_page import Position
 
 SELECT = """
     SELECT p.id,v.version,title,body,public,messages,tags,note
@@ -71,7 +73,7 @@ class SQLPromptRepository:
         # Restore keeps the current visibility even if another edit just committed.
         statement = (
             """
-            UPDATE prompts.prompt SET version=version+1, public=coalesce(:public,public),
+            UPDATE prompts.prompt SET version=version+1, saved_at=now(), public=coalesce(:public,public),
                 published_at=CASE WHEN NOT coalesce(:public,public) THEN NULL
                     WHEN NOT public THEN now() ELSE published_at END,
                 featured=featured AND coalesce(:public,public)
@@ -124,18 +126,31 @@ class SQLPromptRepository:
             )
             return {row.id: snapshot(row) for row in rows}
 
-    def owned(self, actor: UUID) -> list[Prompt]:
+    def owned(
+        self, actor: UUID, query: str, position: Position | None, newer: bool, limit: int
+    ) -> list[tuple[datetime, Prompt]]:
+        params = {"actor": actor, "limit": limit}
+        where = ["p.owner_id = :actor"]
+        if position:
+            comparison = ">" if newer else "<"
+            where.append(f"(p.saved_at, p.id) {comparison} (:saved_at, :id)")
+            params.update(saved_at=position[0], id=position[1])
+        if query:
+            where.append("""(strpos(lower(v.title), lower(:query)) > 0 OR EXISTS (
+                SELECT FROM unnest(v.tags) tag WHERE strpos(lower(tag), lower(:query)) > 0
+            ))""")
+            params["query"] = query
+        direction = "ASC" if newer else "DESC"
         with self.engine.connect() as db:
-            rows = db.execute(
-                text(
-                    SELECT
-                    + """
-                WHERE p.version=v.version AND owner_id=:actor ORDER BY v.created_at DESC
-            """
-                ),
-                {"actor": actor},
-            )
-            return [snapshot(row) for row in rows]
+            rows = db.execute(text(f"""
+                SELECT p.saved_at, p.id, v.version, title, body, public, messages, tags, note
+                FROM prompts.prompt p JOIN prompts.version v
+                    ON (p.id, p.version) = (v.prompt_id, v.version)
+                WHERE {" AND ".join(where)}
+                ORDER BY p.saved_at {direction}, p.id {direction}
+                LIMIT :limit
+            """), params)
+            return [(row.saved_at, snapshot(row)) for row in rows]
 
     def history(self, actor: UUID, key: UUID) -> list[Prompt]:
         with self.engine.connect() as db:

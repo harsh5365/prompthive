@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor
 from uuid import UUID, uuid4
 
-from compose_client import api, browser, grafana, issuer, login, oidc, send, site, token
+from compose_client import api, browser, my_prompts, grafana, issuer, login, oidc, send, site, token
 
 client = browser()
 welcome = send(client, site + "/")
@@ -175,8 +175,19 @@ if public:
     assert "Collections" in detail and "star" in detail.lower() and "Fork" in detail
     assert "Report version" in detail or "reported." in detail
 matches = json.loads(send(client, site + "/prompts/search?q=sample"))["items"]
-mine = json.loads(send(client, api + "/prompts/mine", headers=user))
+mine = my_prompts(client, user)
 mine_ids = {item["id"] for item in mine}
+assert 'aria-label="Filter My prompts"' in page
+if len(mine) > 10:
+    def page_link(markup, relation):
+        link = re.search(rf'<a [^>]*rel="{relation}"[^>]*>', markup)[0]
+        return site + html.unescape(re.search(r'href="([^"]+)"', link)[1])
+
+    second = send(client, page_link(page, "next"))
+    assert mine[10]["id"] in second and mine[0]["id"] not in second
+    assert mine[0]["id"] in send(client, page_link(second, "prev"))
+    filtered = send(client, site + "/prompts?" + urlencode({"filter": mine[10]["title"]}))
+    assert mine[10]["id"] in filtered
 assert {item["id"] for item in mine if "sample" in item["tags"]} <= {item["id"] for item in matches}
 assert "All results" in send(client, site + "/prompts?view=search&q=sample")
 bodies = {item["id"]: item["body"] for item in mine + public}

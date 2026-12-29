@@ -117,6 +117,10 @@ aside { background: var(--surface); border-right: 1px solid var(--line); padding
 .search-help kbd:nth-child(n+3) { margin-left: 10px; }
 .suggestions a:hover, .filters [aria-current] { background: var(--mint); }
 .library { max-width: 1100px; }
+.mine-filter, .mine-pages { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mine-filter input { flex: 1 1 180px; }
+.mine-pages { margin-top: 18px; }
+.mine-pages [rel=next] { margin-left: auto; }
 .library input[type=search] { max-width: 420px; }
 .library [role=status] { margin: 20px 0 10px; font-size: .9rem; }
 .filters, .prompt-list span, .prompt-list small { display: flex; align-items: center; gap: 7px; }

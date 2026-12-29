@@ -1,7 +1,8 @@
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from app.modules.access import require_user
 from app.modules.access.entities import Account
@@ -68,11 +69,32 @@ def revise(
 
 @router.get("/mine")
 def mine(
+    response: Response,
     user: Annotated[Account, Depends(require_user)],
     prompts: Annotated[PromptService, Depends(service)],
+    cursor: Annotated[str | None, Query(max_length=100)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 10,
+    q: Annotated[str, Query(max_length=500)] = "",
 ) -> list[Prompt]:
+    position = None
+    newer = False
+    if cursor is not None:
+        try:
+            direction, timestamp, key = cursor.split("~")
+            saved_at = datetime.fromisoformat(timestamp)
+            if direction not in ("prev", "next") or saved_at.tzinfo is None:
+                raise ValueError
+            position = saved_at, UUID(key)
+            newer = direction == "prev"
+        except ValueError as error:
+            raise HTTPException(422, "Invalid prompt cursor") from error
     prompts.identify(user.subject, user.handle)
-    return prompts.owned(user.subject)
+    page = prompts.owned(user.subject, q, position, newer, limit)
+    if page.previous:
+        response.headers["X-Previous-Cursor"] = f"prev~{page.previous[0].isoformat()}~{page.previous[1]}"
+    if page.following:
+        response.headers["X-Next-Cursor"] = f"next~{page.following[0].isoformat()}~{page.following[1]}"
+    return page.items
 
 
 @router.get("/{key}/versions")

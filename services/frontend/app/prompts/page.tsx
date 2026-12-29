@@ -19,7 +19,7 @@ export default async function Prompts({ searchParams }: PageProps<"/prompts">) {
   const role = await workspaceRole();
   if (!role) redirect("/");
   if (role === "admin") redirect("/admin");
-  const { id, offset, view, q, collection, rank, category, creator } = await searchParams;
+  const { id, offset, view, cursor, filter, q, collection, rank, category, creator } = await searchParams;
   const searchable = view === "explore" || view === "featured" || view === "search";
   const section = searchable || view === "saved" ? view : "mine";
   const query = searchable && typeof q === "string" ? q.trim().slice(0, 500) : "";
@@ -61,14 +61,31 @@ export default async function Prompts({ searchParams }: PageProps<"/prompts">) {
     const { items, ...results } = await read<Discovery>(`/prompts/discover?${params}`);
     content = <Library section={section} query={query} items={items} collections={[]} selected=""
       discovery={results} sort={sort} category={topic} creator={handle} />;
-  } else {
-    const path =
-      section === "saved" ? `/prompts/saved?collection=${encodeURIComponent(selected)}` : "/prompts/mine";
+  } else if (section === "saved") {
     const [items, names] = await Promise.all([
-      read<Prompt[]>(path), section === "saved" ? collections() : [],
+      read<Prompt[]>(`/prompts/saved?collection=${encodeURIComponent(selected)}`), collections(),
     ]);
     content = <Library items={items.map(libraryItem)} section={section} query={query}
       collections={names} selected={selected} />;
+  } else {
+    const term = typeof filter === "string" ? filter.trim().slice(0, 500) : "";
+    const params = new URLSearchParams({ q: term });
+    if (typeof cursor === "string") params.set("cursor", cursor);
+    const response = await request(`/prompts/mine?${params}`);
+    const link = (token: string | null) => {
+      const search = new URLSearchParams();
+      if (term) search.set("filter", term);
+      if (token) search.set("cursor", token);
+      return search.size ? `/prompts?${search}` : "/prompts";
+    };
+    if (response.status === 422 && cursor !== undefined) redirect(link(null));
+    if (!response.ok) notFound();
+    const items: Prompt[] = await response.json();
+    if (cursor && !items.length) redirect(link(null));
+    const previous = response.headers.get("X-Previous-Cursor");
+    const next = response.headers.get("X-Next-Cursor");
+    content = <Library items={items.map(libraryItem)} section="mine" query={term}
+      collections={[]} selected="" previous={previous && link(previous)} next={next && link(next)} />;
   }
 
   return (

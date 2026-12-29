@@ -50,6 +50,44 @@ class VisibilityTests(unittest.TestCase):
         app.state.admin = AdminService(SQLAdminRepository(scoped), Mock())
         self.client = self.enterContext(TestClient(app))
 
+    def test_mine_cursor_pages_and_filters(self) -> None:
+        # All saves share transaction time, so ID must break ties in both directions.
+        service = self.client.app.state.prompts
+        owner = self.owner.subject
+        keys = sorted([
+            str(service.save(owner, None, f"Draft {i}", "Body", False,
+                             ("Focus",) if i % 2 else ()).id)
+            for i in range(23)
+        ], reverse=True)
+        service.save(self.reader.subject, None, "Draft 99", "Body", True)
+        path = "/prompts/mine"
+        first = self.client.get(path).raise_for_status()
+        self.assertNotIn("X-Previous-Cursor", first.headers)
+        cursor = first.headers["X-Next-Cursor"]
+        second = self.client.get(path, params={"cursor": cursor}).raise_for_status()
+        last = self.client.get(path, params={"cursor": second.headers["X-Next-Cursor"]})
+        self.assertNotIn("X-Next-Cursor", last.headers)
+        self.assertEqual([len(page.json()) for page in (first, second, last)], [10, 10, 3])
+        self.assertEqual([p["id"] for p in first.json() + second.json() + last.json()], keys)
+        for current, expected in ((last, second), (second, first)):
+            back = self.client.get(path, params={"cursor": current.headers["X-Previous-Cursor"]})
+            self.assertEqual(back.json(), expected.json())
+
+        filtered = self.client.get(path, params={"q": " focus "})
+        rest = self.client.get(path, params={
+            "cursor": filtered.headers["X-Next-Cursor"], "q": "focus",
+        })
+        matches = filtered.json() + rest.json()
+        self.assertEqual(len(matches), 11)
+        self.assertTrue(all("Focus" in item["tags"] for item in matches))
+        self.assertEqual(len(self.client.get(path + "?q=DRAFT&limit=2").json()), 2)
+        self.assertEqual(self.client.get(path + "?q=Body").json(), [])
+        for invalid in ("limit=0", "limit=101", "cursor=bad"):
+            self.assertEqual(self.client.get(path + "?" + invalid).status_code, 422)
+        self.actor = self.reader
+        data = self.client.get(path, params={"cursor": cursor}).raise_for_status().json()
+        self.assertTrue(all(item["id"] not in keys for item in data))
+
     def test_two_collections_follow_restore_and_run_previous_revision(self) -> None:
         client = self.client
         draft = {

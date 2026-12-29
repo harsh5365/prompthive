@@ -4,11 +4,11 @@ import json
 import re
 from time import monotonic
 
-from compose_client import api, browser, login, send, site, token
+from compose_client import api, browser, my_prompts, login, send, site, token
 
 client = browser()
 user = token("user")
-mine = json.loads(send(client, api + "/prompts/mine", headers=user))
+mine = my_prompts(client, user)
 prompt = next(item for item in mine if "sample" in item["tags"] and not item["public"])
 settings = json.loads(
     send(client, api + "/runs/settings?prompt=" + prompt["id"], headers=user)

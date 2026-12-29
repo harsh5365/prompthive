@@ -59,8 +59,8 @@ def seed(db: psycopg.Connection, owners: dict[str, UUID],
         """, [(owner, name) for name, owner in owners.items()])
         cur.execute("""
             WITH added AS (
-                INSERT INTO prompts.prompt (id, owner_id, public, version, published_at)
-                SELECT id, owner_id, public, 1, CASE WHEN public THEN created_at END
+                INSERT INTO prompts.prompt (id, owner_id, public, version, published_at, saved_at)
+                SELECT id, owner_id, public, 1, CASE WHEN public THEN created_at END, created_at
                 FROM seed_prompts ON CONFLICT (id) DO NOTHING RETURNING id
             )
             INSERT INTO prompts.version
@@ -84,9 +84,9 @@ def main() -> None:
         if not db.execute("""
             SELECT 1 FROM information_schema.columns
             WHERE table_schema='prompts' AND table_name='prompt'
-              AND column_name='owner_id' AND data_type='uuid'
+              AND column_name='saved_at'
         """).fetchone():
-            raise RuntimeError("Apply the UUID migration before seeding.")
+            raise RuntimeError("Apply pending database migrations before seeding.")
         owners = users(args.users)
         with db.transaction():
             added = seed(db, owners, rows[:args.prompts])
