@@ -13,6 +13,50 @@ uv run ai-demo
 
 The API, workers and Alembic require PostgreSQL and use the same URL. Use Compose for indexing and search. For a standalone API, set `OLLAMA_URL` and `ELASTICSEARCH_URL` to reachable internal endpoints. API docs are at http://127.0.0.1:8000/docs.
 
+## API rate limits
+
+Each account gets 300 requests across all protected routes per 60-second window.
+The first request starts the window. Token refreshes preserve the count.
+Failed authentication attempts share a separate quota of the same size per client IP.
+Authentication runs before counting. API docs and health probes stay available.
+
+Set `API_REQUESTS_PER_MINUTE` to a positive integer in the root `.env` and run
+`docker compose up -d web` to change both quotas. Allow for UI polling and
+multiple API calls per page. HTTP 429 includes `Retry-After` in seconds.
+`X-RateLimit-Limit` and `X-RateLimit-Remaining` report the quota and remaining requests.
+
+Place `@rate_limit` directly below the FastAPI route decorator. The shared
+`require_user` dependency enforces both quotas before the handler runs.
+
+```python
+from app.modules.access import rate_limit
+
+@router.post("/keys/{provider}/validate", status_code=204)
+@rate_limit(per_minute=5)
+def validate_key(provider: str, user: User, runs: Execution) -> None:
+    ...
+```
+
+Per account, `POST /runs` allows 10 requests per minute, `POST /prompts` allows
+30, and `POST /runs/keys/{provider}/validate` allows 5 across all providers.
+Each window starts on first use. Rejected requests consume neither quota.
+Routes with a limit also report `X-RateLimit-Route-Limit` and
+`X-RateLimit-Route-Remaining`.
+
+To override a decorator or limit another protected route, set `API_ROUTE_LIMITS`
+in the root `.env` using the method and path template from `/docs`.
+
+```dotenv
+API_ROUTE_LIMITS="POST /runs=15,GET /prompts=60"
+```
+
+Run `docker compose up -d web` after editing. Invalid or duplicate entries
+prevent startup. Routes without a decorator or override use only the shared quota.
+
+Compose shares counters through Redis database 1. Standalone processes keep
+local counters unless you set `RATE_LIMIT_REDIS_URL` to a shared Redis 7+ URL.
+If configured Redis fails, protected requests return HTTP 503.
+
 ## Database changes
 
 ```sh

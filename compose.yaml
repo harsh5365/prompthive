@@ -32,6 +32,9 @@ services:
     build: ./services/web
     environment:
       METRICS_PORT: "9101"
+      API_REQUESTS_PER_MINUTE: ${API_REQUESTS_PER_MINUTE:-300}
+      API_ROUTE_LIMITS: "${API_ROUTE_LIMITS:-}"
+      RATE_LIMIT_REDIS_URL: redis://redis:6379/1
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       PLATFORM_OPENAI_API_KEY: ${PLATFORM_OPENAI_API_KEY:-}
       PLATFORM_ANTHROPIC_API_KEY: ${PLATFORM_ANTHROPIC_API_KEY:-}
@@ -41,6 +44,8 @@ services:
     volumes:
       - directory_secret:/directory:ro
     depends_on:
+      redis:
+        condition: service_healthy
       directory:
         condition: service_completed_successfully
       keycloak:
@@ -85,6 +90,9 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       APP_URL: ${APP_URL:-http://127.0.0.1:3000}
+      CELERY_EXECUTION_AUTOSCALE: ${CELERY_EXECUTION_AUTOSCALE:-4,1}
+      CELERY_MAINTENANCE_AUTOSCALE: ${CELERY_MAINTENANCE_AUTOSCALE:-2,1}
+      CELERY_INDEXING_AUTOSCALE: ${CELERY_INDEXING_AUTOSCALE:-2,1}
       RUN_RETENTION_DAYS: ${RUN_RETENTION_DAYS:-30}
     command: bash /workers.sh
     depends_on:

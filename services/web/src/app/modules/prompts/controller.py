@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
-from app.modules.access import require_user
+from app.modules.access import rate_limit, require_user
 from app.modules.access.entities import Account
 from app.modules.prompts.discovery import Ranking
 from app.modules.prompts.discovery_results import DiscoveryResults
@@ -27,6 +27,7 @@ def found(result: Prompt | None) -> Prompt:
 
 
 @router.post("", status_code=201)
+@rate_limit(per_minute=30)
 def create(
     draft: Draft,
     user: Annotated[Account, Depends(require_user)],

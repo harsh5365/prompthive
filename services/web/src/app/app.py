@@ -14,6 +14,7 @@ from app.metrics import Metrics
 from app.modules.access.admin_controller import router as admin_router
 from app.modules.access.controller import router as access_router
 from app.modules.access.keycloak import Keycloak
+from app.modules.access.rate_limit import RateLimiter, parse_route_limits
 from app.modules.access.repositories.keycloak_directory_repository import (
     KeycloakDirectoryRepository,
 )
@@ -60,6 +61,10 @@ def create_app(test_config: dict | None = None) -> FastAPI:
     config = test_config or {}
     engine = create_database(config.get("DATABASE_URL"))
 
+    limiter = RateLimiter(
+        int(config.get("API_REQUESTS_PER_MINUTE", os.getenv("API_REQUESTS_PER_MINUTE", "300"))),
+        config.get("RATE_LIMIT_REDIS_URL", os.getenv("RATE_LIMIT_REDIS_URL")),
+    )
     port = os.getenv("METRICS_PORT")
     metrics = Metrics(engine) if port else None
 
@@ -74,6 +79,7 @@ def create_app(test_config: dict | None = None) -> FastAPI:
             if server:
                 server.shutdown()
                 server.server_close()
+            limiter.close()
             engine.dispose()
 
     app = FastAPI(title="PromptHive", lifespan=lifespan)
@@ -100,6 +106,15 @@ def create_app(test_config: dict | None = None) -> FastAPI:
     app.include_router(queues_router)
     app.include_router(library_router)
     app.include_router(prompts_router)
+    app.state.rate_limiter = limiter
     app.state.keycloak = Keycloak()
     app.include_router(access_router)
+    setting = config.get("API_ROUTE_LIMITS", os.getenv("API_ROUTE_LIMITS", ""))
+    if setting:
+        routes = {
+            f"{method.upper()} {path}"
+            for path, operations in app.openapi()["paths"].items()
+            for method in operations
+        }
+        limiter.route_limits = parse_route_limits(setting, routes)
     return app

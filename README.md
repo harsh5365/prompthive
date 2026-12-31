@@ -109,7 +109,7 @@ The smoke container exercises both accounts without passing their passwords to t
 
 Next.js calls FastAPI server-side using `API_URL`. FastAPI runs Alembic migrations after PostgreSQL is ready. The database and user are both named `tasks`. Prompts, the outbox and reporting share PostgreSQL. The database and login retain their original names for existing volumes. Retired task records are preserved in `task_archive.tasks` and have no API routes. The database port is bound to loopback for local development.
 
-Elasticsearch runs as a single node with authentication disabled for local development. Redis brokers five Celery queues. The first start downloads Ollama and both Qwen models into a named volume. Track progress with `docker compose logs -f models`. One `scheduler` container publishes periodic tasks. The `workers` container starts three Celery workers after model setup and Elasticsearch readiness. Each handles one task at a time.
+Elasticsearch runs as a single node with authentication disabled for local development. Redis brokers five Celery queues. The first start downloads Ollama and both Qwen models into a named volume. Track progress with `docker compose logs -f models`. One `scheduler` container publishes periodic tasks. The `workers` container starts three Celery workers after model setup and Elasticsearch readiness. Celery grows each process pool independently as tasks arrive and shrinks it after idle time.
 
 - `execution` runs saved prompts.
 - `indexing` summarizes and indexes prompts.
@@ -121,7 +121,15 @@ Flower runs inside the Grafana container. The admin page reads the latest 200 jo
 
 The latest 50 failures show exception types without task inputs or exception messages. Admins can retry the latest failed indexing or analytics outbox attempt once within 24 hours. Automatic outbox recovery continues. Replaying a finished outbox record has no effect. Provider runs cannot be manually replayed here because a provider may already have billed the request.
 
-Each worker has its own capacity. A long task can delay other tasks on the same worker.
+Override these defaults in the root `.env`. Each pair gives the maximum first and minimum second, in processes.
+
+```dotenv
+CELERY_EXECUTION_AUTOSCALE=4,1
+CELERY_MAINTENANCE_AUTOSCALE=2,1
+CELERY_INDEXING_AUTOSCALE=2,1
+```
+
+The defaults allow 3 to 8 simultaneous background tasks across the three pools. Maintenance, analytics and email share one pool. Set a pair to `1,1` to keep that pool at one process. Apply changes with `docker compose up -d --no-deps workers` and check the `autoscaler` entries with `docker compose exec workers celery -A app.worker inspect stats`. These settings leave HTTP capacity unchanged.
 
 ### Sample prompts
 

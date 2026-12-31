@@ -40,7 +40,10 @@ send(client, api + f"/emails/{uuid4()}/result", status=401)
 send(client, api + f"/emails/{uuid4()}/retry", method="POST", status=401)
 assert json.loads(send(client, "http://mailpit:8025/api/v1/messages"))["total"] >= 0
 user, admin = token("user"), token("admin")
-account = json.loads(send(client, api + "/me", headers=user))
+quota = {}
+account = json.loads(send(client, api + "/me", headers=user, response_headers=quota))
+quota = {key.lower(): value for key, value in quota.items()}
+assert 0 <= int(quota["x-ratelimit-remaining"]) < int(quota["x-ratelimit-limit"])
 assert not account["admin"]
 assert str(UUID(account["subject"])) == account["subject"]
 assert json.loads(send(client, api + "/me", headers=admin))["admin"]

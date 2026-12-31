@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import TypeAdapter
 
-from app.modules.access import current_account, require_user
+from app.modules.access import current_account, rate_limit, require_user
 from app.modules.access.entities import Account
 from app.modules.execution.entities import Run
 from app.modules.execution.errors import ProviderError
@@ -64,6 +64,7 @@ def save_key(
 
 
 @router.post("/keys/{provider}/validate", status_code=204)
+@rate_limit(per_minute=5)
 def validate_key(provider: str, user: User, runs: Execution) -> None:
     try:
         runs.validate_key(user.subject, provider)
@@ -93,6 +94,7 @@ def estimate(body: Submission, user: Runner, runs: Execution) -> dict:
 
 
 @router.post("", status_code=202)
+@rate_limit(per_minute=10)
 def submit(
     body: Submission,
     user: Runner,
