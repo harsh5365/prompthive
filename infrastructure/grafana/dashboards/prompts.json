@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "table",
-      "title": "Daily events",
+      "title": "Prompts created by category",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -25,7 +25,30 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT day, event_type, sum(total) AS events FROM analytics.activity WHERE $__timeFilter(day) AND event_type LIKE 'prompt.%' GROUP BY 1,2 ORDER BY 1 DESC",
+          "rawSql": "SELECT creator_id, category, count(*) AS prompts FROM analytics.revisions WHERE version=1 AND $__timeFilter(created_at) GROUP BY 1,2 ORDER BY 3 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Versions and current visibility",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT prompt_id, creator_id, currently_public, count(*) AS versions_in_range FROM analytics.revisions WHERE $__timeFilter(created_at) GROUP BY 1,2,3 ORDER BY 4 DESC",
           "format": "table",
           "rawQuery": true
         }

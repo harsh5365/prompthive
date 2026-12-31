@@ -21,7 +21,10 @@ def main() -> None:
         )
         cursor.execute("GRANT USAGE ON SCHEMA analytics TO reporting")
         cursor.execute(
-            "GRANT SELECT ON analytics.activity, analytics.balances TO reporting"
+            """GRANT SELECT ON analytics.activity, analytics.balances,
+                analytics.revisions, analytics.executions, analytics.settlements,
+                analytics.deliveries, analytics.engagement, analytics.indexing
+                TO reporting"""
         )
 
 

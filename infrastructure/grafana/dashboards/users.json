@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "table",
-      "title": "Activity by account",
+      "title": "Prompts created by category",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -25,11 +25,122 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT actor, sum(total) AS events FROM analytics.activity WHERE $__timeFilter(day) AND actor IS NOT NULL GROUP BY actor ORDER BY 2 DESC",
+          "rawSql": "SELECT creator_id, category, count(*) AS prompts FROM analytics.revisions WHERE version=1 AND $__timeFilter(created_at) AND (${account:sqlstring} = 'All' OR creator_id::text = ${account:sqlstring}) GROUP BY 1,2 ORDER BY 3 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Runs by runner, creator and category",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT runner_id, creator_id, category, count(*) AS runs FROM analytics.executions WHERE $__timeFilter(created_at) AND (${account:sqlstring} = 'All' OR runner_id::text = ${account:sqlstring}) GROUP BY 1,2,3 ORDER BY 4 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Model usage and outcomes",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT runner_id, provider, model, status, count(*) AS runs FROM analytics.executions WHERE $__timeFilter(created_at) AND (${account:sqlstring} = 'All' OR runner_id::text = ${account:sqlstring}) GROUP BY 1,2,3,4 ORDER BY 5 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Credit consumption",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT runner_id, sum(credits) AS credits FROM analytics.settlements WHERE $__timeFilter(settled_at) AND (${account:sqlstring} = 'All' OR runner_id::text = ${account:sqlstring}) GROUP BY 1 ORDER BY 2 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Activity timeline",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT created_at, creator_id AS account, CASE WHEN version=1 THEN 'Created' ELSE 'Revised' END AS action, prompt_id, version, category FROM analytics.revisions WHERE $__timeFilter(created_at) AND (${account:sqlstring} = 'All' OR creator_id::text = ${account:sqlstring}) UNION ALL SELECT created_at, runner_id, 'Run · ' || status, prompt_id, version, category FROM analytics.executions WHERE $__timeFilter(created_at) AND (${account:sqlstring} = 'All' OR runner_id::text = ${account:sqlstring}) ORDER BY 1 DESC LIMIT 500",
           "format": "table",
           "rawQuery": true
         }
       ]
     }
-  ]
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "account",
+        "label": "Account ID",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "reporting"
+        },
+        "refresh": 1,
+        "current": {
+          "text": "All",
+          "value": "All"
+        },
+        "query": "SELECT 'All' AS account UNION ALL SELECT id::text FROM (SELECT creator_id AS id FROM analytics.revisions UNION SELECT runner_id FROM analytics.executions UNION SELECT account_id FROM analytics.balances UNION SELECT runner_id FROM analytics.settlements) accounts ORDER BY 1 DESC"
+      }
+    ]
+  }
 }

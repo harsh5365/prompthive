@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from sqlalchemy import text
 
+from app.correlation import correlation_id
 from app.database import create_database, database_url
 from app.modules.analytics.jobs import ingest
 from app.modules.prompts import jobs
@@ -73,7 +74,9 @@ class ArchitectureTests(unittest.TestCase):
 
             first = service.save(owner, None, "title", "first", True)
             self.assertIsNone(service.save(other, first.id, "bad", "edit", True))
-            second = service.save(owner, first.id, "title", "second", True)
+            trace = uuid4()
+            with correlation_id.set(trace):
+                second = service.save(owner, first.id, "title", "second", True)
             self.assertEqual(second.version, 2)
             rows = db.execute(
                 text("""
@@ -87,6 +90,14 @@ class ArchitectureTests(unittest.TestCase):
                 jobs.process(scoped, keys["indexing", version], index)
                 ingest(scoped, keys["analytics", version])
             index.index.assert_called_once_with(second, owner)
+            completion = db.scalar(text("""
+                SELECT id FROM prompts.outbox
+                WHERE prompt_id=:id AND event_type='indexing.completed'
+            """), {"id": first.id})
+            ingest(scoped, completion)
+            self.assertEqual(set(db.scalars(text("""
+                SELECT event_type FROM analytics.event WHERE metadata->>'correlation_id'=:trace
+            """), {"trace": str(trace)})), {"prompt.revised", "indexing.completed"})
             self.assertEqual(
                 db.scalar(
                     text("""

@@ -97,6 +97,61 @@ class ExecutionTests(unittest.TestCase):
         response = self.client.post("/runs", json=self.request)
         return UUID(response.raise_for_status().json()["id"])
 
+    def test_category_reporting_and_private_history(self) -> None:
+        self.client.app.state.library = self.service.library
+        self.db.execute(text("""
+            UPDATE prompts.version SET category='Coding' WHERE prompt_id=:prompt
+        """), {"prompt": self.prompt})
+        self.request["inputs"]["name"] = "private-input-marker"
+        for _ in range(2):
+            key = self.queue()
+            self.send.return_value = httpx.Response(
+                200, text='data: {"choices":[{"delta":{"content":"private-output-marker"}}]}\n\ndata: [DONE]\n\n'
+            )
+            self.service.process(key)
+            self.assertEqual(self.client.get(f"/runs/{key}").json()["output"], "private-output-marker")
+
+        self.save("New topic")
+        params = {"prompt": self.prompt}
+        self.assertEqual(self.db.execute(text("""
+            SELECT creator_id, category, count(*) FROM analytics.revisions
+            WHERE prompt_id=:prompt AND version=1 GROUP BY 1,2
+        """), params).all(), [(self.owner, "Coding", 1)])
+        self.assertEqual(self.db.execute(text("""
+            SELECT runner_id, creator_id, category, status, count(*) FROM analytics.executions
+            WHERE prompt_id=:prompt GROUP BY 1,2,3,4
+        """), params).all(), [(self.runner.subject, self.owner, "Coding", "completed", 2)])
+        rows = self.db.execute(text("""
+            SELECT * FROM analytics.executions WHERE prompt_id=:prompt
+        """), params).all()
+        for self.actor in (self.runner, Account("issuer", self.owner, False)):
+            self.assertEqual(self.client.get("/admin/analytics").status_code, 403)
+        explore = self.client.get("/prompts/explore").raise_for_status().text
+        self.assertIn(str(self.prompt), explore)
+        self.actor = Account("issuer", uuid4(), True)
+        reports = [self.client.get(path).raise_for_status().text
+                   for path in ("/admin/analytics", "/admin/logs", "/admin/audit")]
+        for marker in ("private-input-marker", "private-output-marker", "example-secret-key"):
+            self.assertNotIn(marker, str((rows, explore, reports)))
+
+    def test_run_failure_audit(self) -> None:
+        key = self.queue()
+        self.actor = Account("issuer", uuid4(), True)
+        self.db.execute(text("""
+            UPDATE execution.run SET status='failed', error='private provider data'
+            WHERE id=:key
+        """), {"key": key})
+        rows = self.client.get("/admin/audit?show=issues").raise_for_status().json()
+        row = next(item for item in rows if item["job_id"] == str(key))
+        self.assertEqual(row["status"], 202)
+        self.assertEqual(row["job_status"], "failed")
+        self.assertEqual(row["error_code"], "run_failed")
+        self.assertNotIn("private provider data", str(row))
+        self.assertFalse(row["retryable"])
+        timeline = self.client.get(f"/admin/audit/{row['correlation_id']}/timeline").raise_for_status()
+        self.assertIn("run.queued", [event["action"] for event in timeline.json()])
+        self.assertNotIn("private provider data", timeline.text)
+
     def test_discovered_model_and_retired_preferences(self) -> None:
         self.runs.replace_catalog("openai", ["gpt-new"], "Provider API")
         options = self.client.get("/runs/settings").json()
@@ -680,6 +735,20 @@ class ExecutionTests(unittest.TestCase):
         result = f"/emails/{delivery}/result"
         self.assertEqual(self.client.get(result).status_code, 404)
         self.actor = Account("issuer", self.owner, True)
+        issues = self.client.get("/admin/audit?show=issues").raise_for_status().json()
+        failed = next(item for item in issues if item["job_id"] == str(delivery))
+        self.assertEqual(failed["error_code"], "email_failed")
+        self.assertTrue(failed["retryable"])
+        history = self.client.get(f"/admin/audit/{failed['correlation_id']}/timeline").json()
+        self.assertIn("email.failed", [step["action"] for step in history])
+        launches = self.client.get("/admin/audit?search=POST%20/runs").json()
+        launch = next(item for item in launches if item["job_id"] == str(key))
+        history = self.client.get(f"/admin/audit/{launch['correlation_id']}/timeline").json()
+        steps = [step["action"] for step in history]
+        self.assertIn("credits.reserved", steps)
+        self.assertIn("run.completed", steps)
+        self.assertTrue({"credits.partial", "credits.charged", "credits.refunded"}.intersection(steps))
+        self.assertNotIn("owner@example.invalid", str(failed))
         self.assertEqual(self.client.post(retry).status_code, 404)
         self.actor = self.runner
         self.assertEqual(self.client.post(retry).status_code, 202)

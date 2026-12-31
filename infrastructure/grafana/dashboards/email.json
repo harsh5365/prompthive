@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "table",
-      "title": "Daily events",
+      "title": "Delivery outcomes and retries",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -25,7 +25,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT day, event_type, sum(total) AS events FROM analytics.activity WHERE $__timeFilter(day) AND event_type LIKE 'email.%' GROUP BY 1,2 ORDER BY 1 DESC",
+          "rawSql": "SELECT status, count(*) AS deliveries, sum(greatest(attempts-1,0)) AS retries FROM analytics.deliveries WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 2 DESC",
           "format": "table",
           "rawQuery": true
         }

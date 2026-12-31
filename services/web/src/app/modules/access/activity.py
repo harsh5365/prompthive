@@ -8,3 +8,4 @@ class Activity:
     event_type: str
     actor: str | None
     category: str | None
+    correlation_id: str | None = None

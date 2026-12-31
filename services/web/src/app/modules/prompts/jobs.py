@@ -33,7 +33,8 @@ def process(engine: Engine, key: UUID, index: SearchIndex) -> None:
               ON (p.id,p.version)=(v.prompt_id,v.version)
             WHERE j.id=:key AND j.prompt_id=p.id AND j.queue='indexing'
               AND finished_at IS NULL AND available_at <= now()+interval '60 seconds'
-            RETURNING p.id,p.version,title,body,public,messages,tags,note,owner_id,j.version AS requested
+            RETURNING p.id,p.version,title,body,public,messages,tags,note,owner_id,j.version AS requested,
+                      j.metadata AS metadata
         """),
             {"key": key},
         ).first()
@@ -69,10 +70,12 @@ def process(engine: Engine, key: UUID, index: SearchIndex) -> None:
                 text("""
                 INSERT INTO prompts.outbox (prompt_id,version,queue,event_type,metadata)
                 VALUES (:id,:version,'analytics','indexing.completed',
-                        jsonb_build_object('category',CAST(:category AS text)))
+                        jsonb_build_object('category',CAST(:category AS text),
+                                           'correlation_id',CAST(:trace AS text)))
                 ON CONFLICT DO NOTHING
             """),
-                {"id": job.id, "version": job.version, "category": category},
+                {"id": job.id, "version": job.version, "category": category,
+                 "trace": job.metadata.get("correlation_id")},
             )
         db.execute(
             text("UPDATE prompts.outbox SET finished_at=now() WHERE id=:key"),

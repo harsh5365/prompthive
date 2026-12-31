@@ -155,7 +155,25 @@ docker compose exec workers celery -A app.worker inspect active_queues
 
 The index check creates and removes a unique test index. Run `docker compose exec -T web python - < tests/queue_smoke.py` to check that execution continues while the test temporarily pauses email consumption. To check recovery, run `docker compose stop workers`, then `docker compose exec -T web python - < tests/worker_smoke.py`. In a second terminal run `docker compose start workers` when prompted.
 
-Grafana provisions nine dashboards against the reporting views. These show event counts as each producer comes online. Credit balances read directly from committed data. Scheduled refreshes update daily activity every 30 seconds by default. Set `REPORT_SECONDS` in `.env` to adjust the interval.
+Grafana provisions nine dashboards against the reporting views. Open [Users](http://127.0.0.1:3001/d/pm-users/users) and select an account UUID to see prompts created, runs by category, model usage, credits and recent activity. Creation uses the first version. Runs use the executed version and disappear from the report when private history expires. Settled platform charges remain available separately. Credit balances read directly from committed data. Scheduled refreshes update daily activity every 30 seconds by default. Set `REPORT_SECONDS` in `.env` to adjust the interval.
+
+## Audit logs
+
+Open [Admin › Activity logs](http://127.0.0.1:3000/admin?view=logs) and search requests by username, action or ID. Select **Apply** to start a fresh search. **Previous** and **Next** show 25 requests per page and keep your filters. Choose **Problems only** to investigate errors. Expand a row to see the reason, user history and related requests. **Prompt history** shows the latest 100 prompt events. Use **Find older requests by ID** to search across the request log. Names come from the first 100 directory accounts. Other accounts show a shortened ID. Admins can also query `GET /admin/audit` with optional `actor_id`, `correlation_id`, `search`, `show`, `offset` and `limit` (1–100, default 50). Pass the first response’s `X-Audit-Snapshot` as `snapshot` on subsequent pages to exclude newer requests. Check `X-Has-More` before increasing the offset.
+
+FastAPI returns `X-Correlation-ID` on responses. A missing or malformed UUID gets a fresh value. Next.js shares one UUID across API calls during a server render. Clients can reuse IDs, so use the authenticated actor for attribution. Prompt saves carry the ID through the outbox into creation, revision and indexing completion events. Older events may lack it.
+
+Each matched API request records the UTC timestamp, verified actor when available, method and route template, first UUID path parameter when present, correlation ID and HTTP response status. The audit excludes bodies, query strings and credentials. A streaming response records its initial status. Keycloak sign-ins and browser-only actions are outside this log.
+
+The four cards count all pages for the selected dates, search, user and correlation ID. Selecting a card filters the list. **Needs attention** is the subset of problems involving HTTP 5xx errors, failed runs and failed or unconfirmed email deliveries. Date ranges include both endpoints in UTC. Today and the last 7 or 30 days include the current UTC day. Individual timestamps use the browser’s time zone.
+
+Expand a row and open **Activity timeline** for up to 100 recorded steps sharing its correlation ID. The timeline includes related API responses, prompt events, run milestones, credit reservations and settlements, and the latest email delivery state. Correlation IDs can be reused by clients. Check the user before attributing related activity. Missing or deleted records can leave gaps.
+
+Expand a failed request for the reason, severity, who can help and retry guidance. **Technical details** includes the correlation ID, safe error code and response time measured up to the initial response headers. The API derives guidance from known codes and falls back to the HTTP status for older or unrecognized failures. It never copies provider messages or exception text into the audit log.
+
+New run submissions and email requests link to their job ID. The dashboard reads the latest job state when you load the page. **Problems only** includes failed runs, failed emails and unconfirmed deliveries even if the API accepted the request. A successful retry changes the current delivery status. Once a job is deleted, only the request record remains.
+
+Audit writes use a separate PostgreSQL transaction. On database failure the API logs the audit fields to the server log and preserves the original response. No automatic pruning runs on `analytics.audit_log`. Monitor its size and apply your retention policy.
 
 ## Server observability
 

@@ -44,13 +44,17 @@ quota = {}
 account = json.loads(send(client, api + "/me", headers=user, response_headers=quota))
 quota = {key.lower(): value for key, value in quota.items()}
 assert 0 <= int(quota["x-ratelimit-remaining"]) < int(quota["x-ratelimit-limit"])
+trace = str(UUID(quota["x-correlation-id"]))
+audit = json.loads(send(client, api + f"/admin/audit?correlation_id={trace}", headers=admin))
+assert len(audit) == 1 and audit[0]["actor_id"] == account["subject"]
+assert audit[0]["action"] == "GET /me" and audit[0]["status"] == 200
 assert not account["admin"]
 assert str(UUID(account["subject"])) == account["subject"]
 assert json.loads(send(client, api + "/me", headers=admin))["admin"]
 assert account["verified"] is True
 send(client, api + f"/admin/grants/{uuid4()}?account=invalid&amount=1",
      method="PUT", headers=admin, status=422)
-for route in ("/admin/credits", "/admin/analytics", "/admin/models", "/admin/users", "/admin/logs", "/admin/queues"):
+for route in ("/admin/credits", "/admin/analytics", "/admin/models", "/admin/users", "/admin/logs", "/admin/audit", "/admin/queues"):
     send(client, api + route, status=401)
     send(client, api + route, headers=user, status=403)
     send(client, api + route, headers=admin)
@@ -91,7 +95,7 @@ assert json.loads(send(client, api + "/admin/users?limit=0", headers=admin)) == 
 }
 events = json.loads(send(client, api + "/admin/logs?limit=5", headers=admin))
 assert len(events) <= 5
-assert all(set(row) == {"occurred_at", "event_type", "actor", "category"} for row in events)
+assert all(set(row) == {"occurred_at", "event_type", "actor", "category", "correlation_id"} for row in events)
 admin_browser = browser()
 auth = send(admin_browser, site + "/auth/login", status=307)
 assert send(admin_browser, login(admin_browser, auth, "admin"), status=307) == "/"
@@ -110,7 +114,27 @@ assert "Recent jobs" in queue_page and "Flower · Latest" in queue_page and "Sea
 assert "Hide scheduled tasks" in queue_page and "Automatic refresh" in queue_page
 assert "Pause email" in queue_page or "Resume email" in queue_page
 assert "maintenance" in queue_page and "indexing" in queue_page
-assert "Recent activity" in send(admin_browser, site + "/admin?view=logs")
+logs = send(admin_browser, site + f"/admin?view=logs&trace={trace}")
+assert "Related requests" in logs and "Check signed-in account" in logs
+assert "demo-user" in logs and "Successful" in logs
+assert "Activity timeline" in logs and "Total requests" in logs and "Needs attention" in logs
+assert "Last 7 days" in logs and "Custom dates" in logs
+timeline = api + f"/admin/audit/{trace}/timeline"
+send(client, timeline, headers=user, status=403)
+assert json.loads(send(client, timeline, headers=admin))[0]["action"] == "GET /me"
+assert "View this user’s requests" in logs and "View related requests" in logs
+recent = send(admin_browser, site + "/admin?view=logs")
+problems = send(admin_browser, site + "/admin?view=logs&show=issues")
+assert "What happened" in problems and "Who can help" in problems and "Try again?" in problems
+assert "Technical details" in problems and "Error code" in problems
+assert "Problems only" in recent and "Search activity" in recent
+assert "Audit log pages" in recent and 'rel="next"' in recent
+next_page = re.search(r'rel="next" href="([^"]+)"', recent)
+assert next_page
+older = send(admin_browser, site + html.unescape(next_page[1]))
+assert 'rel="prev"' in older and "Page 2" in older.replace("<!-- -->", "")
+assert "Prompt history" in send(admin_browser, site + "/admin?view=logs&source=prompts")
+assert "GET /me" in logs and account["subject"] in logs
 for route in ("/credits", "/runs", "/runs/settings", "/prompts/discover", "/prompts/explore", "/prompts/saved", "/prompts/collections"):
     send(client, api + route, status=401)
     send(client, api + route, headers=user)
@@ -239,6 +263,7 @@ for role in ("user", "admin"):
     send(session, redirect, status=302)
     if role == "user":
         send(session, grafana + "/api/search", status=401)
+        send(session, grafana + "/api/dashboards/uid/pm-users", status=401)
         send(session, grafana + "/api/ds/query", data=b"{}", status=401,
              headers={"Content-Type": "application/json"})
         continue
@@ -260,12 +285,26 @@ for role in ("user", "admin"):
         time.sleep(1)
     else:
         raise AssertionError("Missing authenticated activity, database or Keycloak metrics")
-    for view in ("balances", "activity"):
-        query = {"queries": [{"datasource": {"uid": "reporting", "type": "postgres"},
-                              "refId": "A", "format": "table",
-                              "rawSql": f"SELECT * FROM analytics.{view} LIMIT 1"}]}
+    def check_reporting(sql):
+        query = {"from": str(int(time.time() - 86400) * 1000), "to": str(int(time.time()) * 1000),
+                 "queries": [{"datasource": {"uid": "reporting", "type": "postgres"},
+                              "refId": "A", "format": "table", "rawSql": sql}]}
         result = json.loads(send(session, grafana + "/api/ds/query",
                                  data=json.dumps(query).encode(),
                                  headers={"Content-Type": "application/json"}))
-        assert "error" not in result["results"]["A"]
+        assert "error" not in result["results"]["A"], sql
+
+    for area in ("overview", "users", "prompts", "executions", "financial",
+                 "search", "discovery", "email", "ai-processing"):
+        report = json.loads(send(session, grafana + "/api/dashboards/uid/pm-" + area))["dashboard"]
+        assert report["panels"]
+        if area == "users":
+            check_reporting(report["templating"]["list"][0]["query"])
+        for panel in report["panels"]:
+            assert panel["datasource"]["uid"] == "reporting"
+            for target in panel["targets"]:
+                sql = target["rawSql"]
+                check_reporting(sql.replace("${account:sqlstring}", "'All'"))
+                if area == "users":
+                    check_reporting(sql.replace("${account:sqlstring}", f"'{account['subject']}'"))
 print("Keycloak, prompt authorization, UI, Grafana roles and reporting passed.")

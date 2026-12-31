@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, Row, text
 
+from app.correlation import correlation_id
 from app.modules.prompts.discovery import Ranking
 from app.modules.prompts.discovery_item import DiscoveryItem
 from app.modules.prompts.entities import Prompt
@@ -89,6 +90,7 @@ class SQLPromptRepository:
         if row is None:
             return None
         params.update(
+            trace=correlation_id.get(),
             version=row.version,
             public=row.public,
             event="prompt.revised" if key else "prompt.created",
@@ -104,7 +106,8 @@ class SQLPromptRepository:
             text("""
             INSERT INTO prompts.outbox (prompt_id,version,queue,event_type,metadata)
             SELECT :id,:version,queue,:event,
-                   jsonb_build_object('actor', CAST(:actor AS text), 'public', :public)
+                   jsonb_build_object('actor', CAST(:actor AS text), 'public', :public,
+                                      'correlation_id', CAST(:trace AS uuid))
             FROM (VALUES ('analytics'),('indexing')) AS queues(queue)
         """),
             params,

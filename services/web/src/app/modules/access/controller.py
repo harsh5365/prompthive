@@ -51,6 +51,7 @@ def require_user(
         headers["WWW-Authenticate"] = "Bearer"
         raise HTTPException(401, "Invalid or missing token", headers=headers) from error
 
+    request.state.actor_id = account.subject
     route = f"{request.method} {request.scope['route'].path}"
     response.headers.update(enforce_limit(request, f"user:{account.subject}", route))
     if metrics := getattr(request.app.state, "metrics", None):

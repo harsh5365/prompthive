@@ -1,12 +1,17 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "./auth/session";
+
+// Group API calls made during one server render.
+const renderCorrelationId = cache(() => crypto.randomUUID());
 
 export async function request(path: string, options: RequestInit = {}) {
   const session = await getSession();
   if (!session) redirect("/");
   const api = process.env.API_URL || "http://127.0.0.1:8000";
   const headers = new Headers(options.headers);
+  if (!headers.has("X-Correlation-ID")) headers.set("X-Correlation-ID", renderCorrelationId());
   headers.set("Authorization", "Bearer " + session.access);
   const response = await fetch(api + path, {
     cache: "no-store",

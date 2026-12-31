@@ -30,6 +30,29 @@
           "rawQuery": true
         }
       ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Activity in selected period",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "WITH activity AS (SELECT creator_id AS account, CASE WHEN version=1 THEN 1 ELSE 0 END AS created, 0 AS runs FROM analytics.revisions WHERE $__timeFilter(created_at) UNION ALL SELECT runner_id, 0, 1 FROM analytics.executions WHERE $__timeFilter(created_at)) SELECT count(DISTINCT account) AS active_users, count(*) FILTER (WHERE created=1) AS prompts_created, count(*) FILTER (WHERE runs=1) AS executions FROM activity",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
     }
   ]
 }

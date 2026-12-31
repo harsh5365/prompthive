@@ -34,7 +34,7 @@
     {
       "id": 2,
       "type": "table",
-      "title": "Daily events",
+      "title": "Settled platform spend",
       "gridPos": {
         "x": 0,
         "y": 10,
@@ -48,7 +48,30 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT day, event_type, sum(total) AS events FROM analytics.activity WHERE $__timeFilter(day) AND event_type LIKE 'credit.%' GROUP BY 1,2 ORDER BY 1 DESC",
+          "rawSql": "SELECT runner_id, sum(credits) AS credits, sum(charged_usd) AS charged_usd FROM analytics.settlements WHERE $__timeFilter(settled_at) GROUP BY 1 ORDER BY 3 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Token usage and cost estimates",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT runner_id, provider, model, funding, sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens, sum(estimated_usd) AS estimated_usd FROM analytics.executions WHERE $__timeFilter(created_at) GROUP BY 1,2,3,4 ORDER BY 7 DESC NULLS LAST",
           "format": "table",
           "rawQuery": true
         }

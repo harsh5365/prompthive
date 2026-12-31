@@ -30,6 +30,29 @@
           "rawQuery": true
         }
       ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Indexing delay and retries",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT date_trunc('day', occurred_at) AS day, count(*) FILTER (WHERE delay IS NULL) AS pending, sum(greatest(attempts-1,0)) AS retries, round(avg(extract(epoch FROM delay)),2) AS avg_delay_seconds FROM analytics.indexing WHERE $__timeFilter(occurred_at) GROUP BY 1 ORDER BY 1 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
     }
   ]
 }

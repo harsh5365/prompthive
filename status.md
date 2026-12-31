@@ -1,10 +1,10 @@
 # PromptHive project status
 
-[Product requirements](requirements.md) · [Local setup](README.md) · Reviewed 2026-12-29
+[Product requirements](requirements.md) · [Local setup](README.md) · Reviewed 2026-12-31
 
-**27 of 42 confirmed requirements meet their acceptance checks (64.3%).** All five architecture checks passed. Each requirement has equal weight. Partial implementations and developer tools do not increase the count.
+**32 of 42 confirmed requirements meet their acceptance checks (76.2%).** All five architecture checks passed. Each requirement has equal weight. Partial implementations and developer tools do not increase the count.
 
-**Sharing and revocation are implemented.** In the [demo](requirements.md#first-end-to-end-demonstration), Alice can publish a versioned template. Bob can browse Explore, compare revisions, fork and run a saved version locally. Making the original private revokes access while preserving Bob’s fork. The full walkthrough still needs a live paid provider run and run reporting.
+**Sharing and revocation are implemented.** In the [demo](requirements.md#first-end-to-end-demonstration), Alice can publish a versioned template. Bob can browse Explore, compare revisions, fork and run a saved version locally. Making the original private revokes access while preserving Bob’s fork. The full walkthrough still needs a live paid provider run.
 
 ## Available for testing
 
@@ -45,10 +45,10 @@
 | [Execution](docs/status/execution.md) | 4/4 | Verified real local Qwen streaming and [simulated funded runs](tests/funded_smoke.sh) through Keycloak and Celery. Chrome verified cancellation, refunds and background history. |
 | [Credits and keys](docs/status/credits-and-keys.md) | 4/4 | Verified allocations, grants, wallet history, caps and settlement. [Execution tests](services/web/tests/test_execution.py) cover saved OpenAI and Anthropic key validation with simulated providers. |
 | [Delivery](docs/status/delivery.md) | 2/2 | Verified both email formats, recipient checks and independent retries through local Mailpit. OPEN-03 deployment choices remain provisional. |
-| [Analytics](docs/status/analytics.md) | 0/7 | Prompt activity and indexing events feed initial dashboards. |
+| [Analytics](docs/status/analytics.md) | 3/7 | Admin access, creator and runner attribution, and metadata privacy verified. Dashboard coverage, timeline and freshness remain. |
 | [Events](docs/status/analytics/events.md) | 0/3 | Prompt and indexing ingestion works. Other producers and facts remain. |
 | [Metrics](docs/status/analytics/metrics.md) | 0/3 | Daily event counts and live balances work. Metric coverage and retention remain. |
-| [Grafana](docs/status/analytics/grafana.md) | 1/3 | Admin SSO verified. Nine initial dashboards use restricted reporting views. |
+| [Grafana](docs/status/analytics/grafana.md) | 3/3 | Fresh provisioning, admin SSO and database permissions verified against all nine dashboards. |
 
 ## Verification
 
@@ -62,7 +62,7 @@ The [prompt API tests](services/web/tests/test_prompts.py) cover privacy, versio
 
 1. **Verify sharing and revisions in the browser.** Have Alice save a private template, share it and revise it. Confirm Bob can compare versions but cannot edit. Repeat the API revocation scenario through the browser.
 2. **Run and deliver.** Verify a live paid provider run and settle OPEN-03 before enabling external SMTP delivery.
-3. **Verify reporting.** Complete dashboard metrics and run the full Alice and Bob demo. Check creator and runner attribution and direct access denial.
+3. **Verify reporting.** Complete dashboard metrics and run the full Alice and Bob demo. Measure reporting delays and verify the full account timeline.
 
 ## Updating progress
 

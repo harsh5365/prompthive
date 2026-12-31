@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "table",
-      "title": "Daily events",
+      "title": "Current public prompt engagement",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -25,7 +25,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT day, event_type, sum(total) AS events FROM analytics.activity WHERE $__timeFilter(day) AND event_type LIKE 'prompt.%' GROUP BY 1,2 ORDER BY 1 DESC",
+          "rawSql": "SELECT prompt_id, stars, savers FROM analytics.engagement ORDER BY stars DESC, savers DESC",
           "format": "table",
           "rawQuery": true
         }

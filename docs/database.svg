@@ -363,6 +363,8 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="1001" y="698" class="label">?</text>
 <text x="40" y="1281" class="label">Reporting views</text>
 <text x="40" y="1311" class="">analytics.activity aggregates events by UTC day, event type, actor and category.   •   analytics.balances reads credits.balance directly.</text>
+<text x="40" y="1335">analytics.revisions links creators to versions. analytics.executions joins runs to those versions by prompt ID and version, keeping runners separate.</text>
+<text x="40" y="1359">analytics.settlements, deliveries, engagement and indexing report charges, email outcomes, public prompt totals and indexing delays.</text>
 <text x="1344" y="1114" class="label">Archive</text>
 <text x="1344" y="1144" class="">Retired tasks have no links</text>
 <text x="1344" y="1167" class="">to active tables.</text>
@@ -386,4 +388,19 @@ text { font: 15px Arial,sans-serif; fill:#182d43 }
 <text x="40" y="1400" class="label">Result emails</text>
 <text x="40" y="1430">Each run has at most one email per recipient and format. Deleting the run removes its delivery records.</text>
 <text x="40" y="1458">Retries reuse the same delivery ID. Email delivery never creates a second run or charge.</text>
+<g id="analytics.audit_log" transform="translate(1344 593)">
+<rect width="260" height="276" rx="8" fill="white" stroke="#c5d3df"/>
+<path fill="#9a5017" d="M0 36V8Q0 0 8 0H252Q260 0 260 8V36Z"/>
+<text x="13" y="24" class="name">analytics.audit_log</text>
+<text x="13" y="55" class="key">PK</text><text x="46" y="55">id</text><text x="247" y="55" class="type">bigint</text>
+<text x="46" y="78">occurred_at</text><text x="247" y="78" class="type">timestamptz</text>
+<text x="46" y="101">correlation_id</text><text x="247" y="101" class="type">uuid</text>
+<text x="46" y="124">actor_id</text><text x="247" y="124" class="type">uuid</text>
+<text x="46" y="147">action</text><text x="247" y="147" class="type">text</text>
+<text x="46" y="170">target_id</text><text x="247" y="170" class="type">uuid</text>
+<text x="46" y="193">status</text><text x="247" y="193" class="type">integer</text>
+<text x="46" y="216">duration_ms</text><text x="247" y="216" class="type">bigint</text>
+<text x="46" y="239">error_code</text><text x="247" y="239" class="type">text</text>
+<text x="46" y="262">job_id</text><text x="247" y="262" class="type">uuid</text>
+</g>
 </svg>

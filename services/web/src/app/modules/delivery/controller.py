@@ -20,7 +20,7 @@ Delivery = Annotated[DeliveryService, Depends(service)]
 
 
 @router.post("/runs/{run}/emails", status_code=202)
-def queue(run: UUID, body: DeliveryRequest, user: User, delivery: Delivery) -> dict:
+def queue(request: Request, run: UUID, body: DeliveryRequest, user: User, delivery: Delivery) -> dict:
     try:
         key = delivery.queue(user.subject, run, body)
     except ValueError as exc:
@@ -29,6 +29,7 @@ def queue(run: UUID, body: DeliveryRequest, user: User, delivery: Delivery) -> d
         raise HTTPException(503, "Account directory unavailable") from exc
     if not key:
         raise HTTPException(404, "Run unavailable")
+    request.state.job_id = key
     return {"id": key}
 
 
@@ -38,9 +39,10 @@ def history(run: UUID, user: User, delivery: Delivery) -> list[dict]:
 
 
 @router.post("/emails/{key}/retry", status_code=202)
-def retry(key: UUID, user: User, delivery: Delivery) -> None:
+def retry(request: Request, key: UUID, user: User, delivery: Delivery) -> None:
     if not delivery.retry(user.subject, key):
         raise HTTPException(404, "Retry unavailable")
+    request.state.job_id = key
 
 
 @router.get("/emails/{key}/result")

@@ -96,6 +96,7 @@ def estimate(body: Submission, user: Runner, runs: Execution) -> dict:
 @router.post("", status_code=202)
 @rate_limit(per_minute=10)
 def submit(
+    request: Request,
     body: Submission,
     user: Runner,
     runs: Execution,
@@ -109,6 +110,7 @@ def submit(
         raise HTTPException(422, str(exc)) from exc
     if not key:
         raise HTTPException(404, "Prompt unavailable")
+    request.state.job_id = key
     return {"id": key}
 
 

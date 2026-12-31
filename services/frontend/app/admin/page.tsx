@@ -1,3 +1,5 @@
+import { activityLabel } from "./activity-labels";
+import { Audit } from "./audit";
 import { CreditPolicy, Grant, ModelToggle, type Policy } from "./credit-controls";
 import { Activity, ChartColumn, ExternalLink, LayoutDashboard, ListChecks, Server, Users, Wallet } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -20,13 +22,6 @@ type Directory = {
   total: number;
   users: { id: string; username: string; email: string | null; enabled: boolean }[];
 };
-type EventRow = {
-  occurred_at: string;
-  event_type: string;
-  actor: string | null;
-  category: string | null;
-};
-
 async function directory(offset: number, limit: number): Promise<Directory | null> {
   const response = await request(`/admin/users?offset=${offset}&limit=${limit}`);
   return response.ok ? response.json() : null;
@@ -34,33 +29,6 @@ async function directory(offset: number, limit: number): Promise<Directory | nul
 
 async function models(): Promise<Record<string, boolean>> {
   return (await request("/admin/models")).json();
-}
-
-async function Logs({ limit }: { limit: number }) {
-  const events: EventRow[] = await (await request(`/admin/logs?limit=${limit}`)).json();
-  return (
-    <article>
-      <div className="row">
-        <h2>Recent activity</h2>
-        {limit === 5 ? <a href="/admin?view=logs">View logs</a> : <small>Latest {limit} events</small>}
-      </div>
-      {events.length === 0 ? <p>No events recorded yet.</p> : (
-        <div className="admin-table" tabIndex={0} role="region" aria-label="Recent activity">
-          <table aria-label="Application events">
-            <thead><tr><th>Time (UTC)</th><th>Event</th><th>Category</th><th>Actor ID</th></tr></thead>
-            <tbody>{events.map((event, index) => (
-              <tr key={index}>
-                <td><time dateTime={event.occurred_at}>
-                  {new Date(event.occurred_at).toISOString().slice(0, 19).replace("T", " ")}
-                </time></td>
-                <td>{event.event_type}</td><td>{event.category || "—"}</td><td>{event.actor || "—"}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      )}
-    </article>
-  );
 }
 
 async function Overview() {
@@ -75,7 +43,7 @@ async function Overview() {
       <div className="admin-metrics">
         <a href="/admin?view=users"><span><Users /> Total users</span>
           <strong>{accounts?.total.toLocaleString("en-US") ?? "Unavailable"}</strong></a>
-        <a href="/admin?view=logs"><span><Activity /> Recorded events</span>
+        <a href="/admin?view=logs&source=prompts"><span><Activity /> Recorded events</span>
           <strong>{total.toLocaleString("en-US")}</strong></a>
         <a href="/admin?view=models"><span><Server /> Enabled models</span>
           <strong>{Object.values(settings).filter(Boolean).length}</strong></a>
@@ -85,13 +53,13 @@ async function Overview() {
         {activity.length === 0 && <p>No events recorded yet.</p>}
         {activity.map(([type, count]) => (
           <div className="admin-bar" key={type}>
-            <span>{type}</span>
+            <span>{activityLabel(type)}</span>
             <div aria-hidden="true"><div style={{ width: (100 * count / total) + "%" }} /></div>
             <b>{count.toLocaleString("en-US")}</b>
           </div>
         ))}
       </article>
-      <Logs limit={5} />
+      <Audit history preview />
     </>
   );
 }
@@ -113,7 +81,7 @@ async function UserList({ page }: { page: number }) {
             <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>User ID</th><th>Credits</th></tr></thead>
             <tbody>{data.users.map(user => (
               <tr key={user.id}>
-                <th scope="row">{user.username}</th><td>{user.email || "—"}</td>
+                <th scope="row">{user.username}<br /><a href={"/admin?view=logs&actor=" + user.id}>View activity</a></th><td>{user.email || "—"}</td>
                 <td><Status enabled={user.enabled} /></td><td>{user.id}</td><td><Grant id={user.id} name={user.username} /></td>
               </tr>
             ))}</tbody>
@@ -153,7 +121,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const role = await workspaceRole();
   if (!role) redirect("/");
   if (role !== "admin") redirect("/prompts");
-  const { view, page } = await searchParams;
+  const { view, page, actor, trace, source, snapshot, search, show, period, start, end } = await searchParams;
   const current = sections.find(section => section.view === view) ?? sections[0];
   const number = Number(page);
   const validPage = Number.isInteger(number) && number > 0 && (number - 1) * pageSize <= 2147483647;
@@ -178,7 +146,16 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           {current.view === "credits" && <CreditPolicy policy={await (await request("/admin/credits")).json()} />}
           {current.view === "models" && <ModelList />}
           {current.view === "queues" && <Queues />}
-          {current.view === "logs" && <Logs limit={100} />}
+          {current.view === "logs" && <Audit history={source === "prompts"}
+              page={validPage ? number : 1}
+              period={typeof period === "string" ? period : "all"}
+              start={typeof start === "string" ? start : ""}
+              end={typeof end === "string" ? end : ""}
+              snapshot={typeof snapshot === "string" ? snapshot : ""}
+              search={typeof search === "string" ? search.trim().slice(0, 100) : ""}
+              show={typeof show === "string" ? show : "all"}
+              actor={typeof actor === "string" ? actor.trim() : ""}
+              trace={typeof trace === "string" ? trace.trim() : ""} />}
         </main>
       </div>
     </>

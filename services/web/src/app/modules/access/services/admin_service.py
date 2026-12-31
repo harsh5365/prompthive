@@ -2,6 +2,11 @@ from decimal import Decimal
 from uuid import UUID
 
 from app.modules.access.activity import Activity
+from app.modules.access.audit_entry import AuditEntry
+from app.modules.access.audit_query import AuditQuery
+from app.modules.access.timeline_event import TimelineEvent
+from app.modules.access.audit_record import AuditRecord
+from app.modules.access.outcomes import explain
 from app.modules.access.directory_page import DirectoryPage
 from app.modules.access.repositories.admin_repository import AdminRepository
 from app.modules.access.repositories.directory_repository import DirectoryRepository
@@ -14,6 +19,16 @@ class AdminService:
 
     def users(self, offset: int, limit: int) -> DirectoryPage:
         return self.directory.users(offset, limit)
+
+    def record_request(self, record: AuditRecord) -> None:
+        self.repository.record_request(record)
+
+    def timeline(self, trace: UUID) -> list[TimelineEvent]:
+        return self.repository.timeline(trace)
+
+    def audit_logs(self, query: AuditQuery) -> tuple[list[AuditEntry], int, dict[str, int]]:
+        rows, boundary, counts = self.repository.audit_logs(query)
+        return [explain(row) for row in rows], boundary, counts
 
     def logs(self, limit: int) -> list[Activity]:
         return self.repository.logs(limit)

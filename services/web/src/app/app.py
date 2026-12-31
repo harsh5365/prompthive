@@ -7,12 +7,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from prometheus_client import start_http_server
 from sqlalchemy import Engine
+from starlette.exceptions import HTTPException
 
 from app.broker import app as celery_app
 from app.database import create_database
 from app.metrics import Metrics
 from app.modules.access.admin_controller import router as admin_router
 from app.modules.access.controller import router as access_router
+from app.modules.access.audit import audit_http_error, audit_request, server_error
 from app.modules.access.keycloak import Keycloak
 from app.modules.access.rate_limit import RateLimiter, parse_route_limits
 from app.modules.access.repositories.keycloak_directory_repository import (
@@ -86,6 +88,9 @@ def create_app(test_config: dict | None = None) -> FastAPI:
     if metrics:
         app.state.metrics = metrics
         app.add_middleware(metrics.middleware)
+    app.middleware("http")(audit_request)
+    app.add_exception_handler(HTTPException, audit_http_error)
+    app.add_exception_handler(Exception, server_error)
     repository = SQLPromptRepository(engine)
     app.state.prompts = PromptService(repository, ElasticIndex())
     app.state.library = LibraryService(repository, OllamaRunner())

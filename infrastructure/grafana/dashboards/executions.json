@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "table",
-      "title": "Daily events",
+      "title": "Runs by runner, creator and category",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -25,7 +25,53 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT day, event_type, sum(total) AS events FROM analytics.activity WHERE $__timeFilter(day) AND event_type LIKE 'run.%' GROUP BY 1,2 ORDER BY 1 DESC",
+          "rawSql": "SELECT runner_id, creator_id, category, count(*) AS runs FROM analytics.executions WHERE $__timeFilter(created_at) GROUP BY 1,2,3 ORDER BY 4 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Model performance",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT provider, model, count(*) AS runs, round(100.0 * count(*) FILTER (WHERE status='completed') / nullif(count(*) FILTER (WHERE status IN ('completed','failed')),0), 2) AS success_pct, round(avg(seconds),2) AS avg_seconds FROM analytics.executions WHERE $__timeFilter(created_at) GROUP BY 1,2 ORDER BY 3 DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Recent execution status",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "reporting"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT created_at, runner_id, prompt_id, version, status FROM analytics.executions WHERE $__timeFilter(created_at) ORDER BY created_at DESC LIMIT 500",
           "format": "table",
           "rawQuery": true
         }
